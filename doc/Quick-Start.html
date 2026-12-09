@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Daily EMI Collection Manager - Quick Start (5 pages)</title>
+<style>
+  @page { size: A4; margin: 12mm }
+  :root { --ink:#182b30; --muted:#435c5d; --accent:#125c50; --line:#c8d9d5; --wash:#eff7f4; --mark:#c24e00 }
+  * { box-sizing: border-box }
+  body { margin:0; color:var(--ink); font:14px/1.5 "Segoe UI", system-ui, sans-serif }
+  .page { page-break-after: always; break-after: page; height: 272mm; overflow: hidden }
+  .page:last-child { page-break-after: auto; break-after: auto }
+  h1 { margin:0; font-size:28px } h2 { margin:0 0 4px; color:var(--accent); font-size:22px }
+  .lead { margin:0 0 10px; color:var(--muted); font-size:15px }
+  header { padding:18px 22px; background:#143e39; color:#fff; border-radius:12px; margin-bottom:12px }
+  header p { margin:4px 0 0; color:#dbf2ec }
+  .steps { list-style:none; padding:0; margin:8px 0; counter-reset:s }
+  .steps li { position:relative; padding:0 0 0 34px; margin:7px 0; counter-increment:s }
+  .steps li::before { content:counter(s); position:absolute; left:0; top:0; width:24px; height:24px; border-radius:6px; background:var(--accent); color:#fff; font-weight:700; text-align:center; line-height:24px }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start }
+  figure { margin:6px 0 }
+  figure img { display:block; max-width:100%; height:auto; border:1px solid var(--line); border-radius:6px }
+  figcaption { color:var(--muted); font-size:12px; margin-top:3px }
+  .tip { margin:8px 0; padding:7px 12px; border-left:4px solid var(--accent); background:var(--wash) }
+  .warn { margin:8px 0; padding:7px 12px; border-left:4px solid var(--mark); background:#fff4ec }
+  .routine { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:0; list-style:none; margin:10px 0; counter-reset:r }
+  .routine li { padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--wash); counter-increment:r; font-size:13px }
+  .routine li::before { content:counter(r); display:block; width:24px; height:24px; margin-bottom:4px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; text-align:center; line-height:24px }
+  table { width:100%; border-collapse:collapse; margin:8px 0 }
+  th,td { padding:5px 9px; border:1px solid var(--line); text-align:left; vertical-align:top }
+  th { background:var(--wash) }
+  b.btn { padding:1px 7px; border:1px solid var(--accent); border-radius:4px; background:#fff; color:var(--accent); font-weight:600; white-space:nowrap }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header><h1>Daily EMI Collection Manager</h1><p>Quick Start - the easy 5-page guide</p></header>
+  <p class="lead">This program helps you give loans, collect the daily (or monthly) EMI, and always know how much money is still due. You do not need to calculate anything - the program does it for you.</p>
+  <h2>Your day in 4 steps</h2>
+  <ol class="routine">
+    <li><b>Sign in</b><br>Open the program and enter your username and password.</li>
+    <li><b>Daily Collection</b><br>See who has to pay today.</li>
+    <li><b>Collect Payment</b><br>Type the amount received and save.</li>
+    <li><b>Check totals</b><br>See how much is collected and still due.</li>
+  </ol>
+  <h2>Step 1 - Sign in</h2>
+  <div class="cols">
+    <figure><img src="images/05-sign-in.png" alt="Sign in screen" /><figcaption>Type your username and password, then press <b>Sign in</b>.</figcaption></figure>
+    <figure><img src="images/06b-menu.png" alt="Left menu" style="max-height:300px;width:auto" /><figcaption>The menu on the left takes you everywhere. Click a name to open that screen.</figcaption></figure>
+  </div>
+  <div class="tip"><b>First time?</b> The program asks for your business name, then for an administrator username and password (at least 10 characters). After that you are signed in. Customers are added <b>after</b> you sign in.</div>
+  <div class="warn"><b>Remember your password.</b> Write it down and keep it safe. If you forget it, ask your administrator to reset it.</div>
+</div>
+
+<div class="page">
+  <h2>Step 2 - Add a customer</h2>
+  <p class="lead">Menu: <b>Customers</b> &rarr; <b class="btn">Add customer</b></p>
+  <div class="cols">
+    <figure><img src="images/10-customers.png" alt="Customers screen" /><figcaption>The Customers screen lists everyone. Use the search box to find a name quickly.</figcaption></figure>
+    <figure><img src="images/11-add-customer.png" alt="Add customer form" /><figcaption>Fill in the name and phone number, then press <b>Save</b>.</figcaption></figure>
+  </div>
+  <h2 style="margin-top:12px">Step 3 - Give a loan (EMI account)</h2>
+  <p class="lead">Menu: <b>Finance</b> &rarr; <b class="btn">Set Up EMI Account</b></p>
+  <ol class="steps">
+    <li>Choose the <b>customer</b> and type the <b>amount given</b>.</li>
+    <li>Choose the <b>Installment type</b>: <b>Daily</b> (every day) or <b>Monthly</b> (same date each month).</li>
+    <li>Type the EMI amount and the first payment date.</li>
+    <li>Press <b>Preview Schedule</b> to check every due date, then <b>Save</b>.</li>
+  </ol>
+  <div class="cols">
+    <figure><img src="images/13-setup-emi.png" alt="Set Up EMI Account form" style="max-height:330px;width:auto" /><figcaption>Set Up EMI Account. The account number is given automatically.</figcaption></figure>
+    <figure><img src="images/13b-preview-schedule.png" alt="Preview schedule" style="max-height:330px;width:auto" /><figcaption>Preview: all due dates and amounts, before you save.</figcaption></figure>
+  </div>
+  <div class="tip">To see the schedule later: select the account in <b>Finance</b> and press <b class="btn">EMI schedule</b>. It shows each due date, what was paid, and the <b>Total Outstanding</b>.</div>
+</div>
+
+<div class="page">
+  <h2>Step 4 - Collect a payment</h2>
+  <p class="lead">Menu: <b>Daily Collection</b></p>
+  <ol class="steps">
+    <li>Find the customer. Type a name or account number in the search box.</li>
+    <li>Click the customer, then press <b class="btn">Collect Payment</b>.</li>
+    <li>The amount due today is already filled in. Change it if the customer pays more or less.</li>
+    <li>Choose <b>Cash</b>, <b>UPI</b> or <b>Bank transfer</b>, then press <b>Save Payment</b>.</li>
+    <li>A receipt appears. You can print it or close it.</li>
+  </ol>
+  <figure><img src="images/07-collection-search.png" alt="Daily Collection" /><figcaption>Daily Collection: today's customers, search box, and the Collect Payment button.</figcaption></figure>
+  <div class="cols">
+    <figure><img src="images/08-record-payment.png" alt="Record Payment" /><figcaption>Record Payment: check the amount and save.</figcaption></figure>
+    <figure><img src="images/09-payment-saved.png" alt="Payment saved" /><figcaption>Payment Saved: the receipt for the customer.</figcaption></figure>
+  </div>
+  <div class="tip">Paid by mistake? Open <b>Payment history</b>, select the payment, press <b>Reverse payment</b> and write a reason. The money goes back to the balance - nothing is deleted.</div>
+</div>
+
+<div class="page">
+  <h2>Step 5 - Know your numbers</h2>
+  <p class="lead">Four boxes at the top of <b>Daily Collection</b> tell you everything:</p>
+  <figure><img src="images/06c-totals.png" alt="Four total boxes" /></figure>
+  <table>
+    <tr><th>Box</th><th>What it means</th></tr>
+    <tr><td>Today's Pending</td><td>EMI due today that is not yet paid.</td></tr>
+    <tr><td>Previous Overdue</td><td>EMI from earlier days that was missed.</td></tr>
+    <tr><td>Total to Collect</td><td>Today's Pending + Previous Overdue.</td></tr>
+    <tr><td>Total Outstanding</td><td>Everything customers still owe, including future EMIs.</td></tr>
+  </table>
+  <h2 style="margin-top:10px">Payment history</h2>
+  <p class="lead">Menu: <b>Payment history</b>. Choose a date (Today, Yesterday, a custom range) and see what was collected. Use the search box to find a customer, and click a column heading to sort.</p>
+  <figure><img src="images/16-payment-history.png" alt="Payment history" /><figcaption>Payment history with search, date filter and totals.</figcaption></figure>
+  <h2 style="margin-top:10px">Overdue customers</h2>
+  <p class="lead">Menu: <b>Overdue Collection</b> lists customers who missed payments, so you know whom to visit first.</p>
+</div>
+
+<div class="page">
+  <h2>Keep your data safe</h2>
+  <p class="lead">Menu: <b>Backup &amp; Restore</b> (administrator only)</p>
+  <ul>
+    <li><b>Sync to Google</b> - saves an encrypted copy of your data straight to your Google Drive. Sign in to Google once; after that it is automatic every day.</li>
+    <li><b>Upload backup in browser</b> - if Google sign-in is not set up, make a backup and upload it yourself in the browser.</li>
+    <li><b>Restore from Google Drive</b> - get your data back on a new or repaired PC.</li>
+    <li><b>Recovery key</b> - a long code shown once. Print it and keep it safe. Without it, backups cannot be opened on a new PC.</li>
+  </ul>
+  <div class="warn"><b>Do this every week:</b> check that the Backup &amp; Restore screen says your last backup was recent.</div>
+  <h2 style="margin-top:12px">Language and look</h2>
+  <p class="lead">Menu: <b>Profile Settings</b> - choose <b>English</b> or <b>Gujarati</b>, light or dark mode, and the date format. You can also change your password here.</p>
+  <figure><img src="images/21-profile.png" alt="Profile Settings" style="max-width:62%" /><figcaption>Profile Settings.</figcaption></figure>
+  <h2>Quick answers</h2>
+  <table>
+    <tr><th>Problem</th><th>What to do</th></tr>
+    <tr><td>Customer is not in the list</td><td>Check the spelling, or set <b>Show</b> to All. Add the customer first if new.</td></tr>
+    <tr><td>Wrong amount saved</td><td>Reverse the payment in Payment history, then record it again.</td></tr>
+    <tr><td>Changing the EMI amount</td><td>Finance &rarr; <b>Change Daily EMI</b>. Paid amounts are never changed.</td></tr>
+    <tr><td>Forgot password</td><td>Ask your administrator to reset it in Administration.</td></tr>
+    <tr><td>Need more detail</td><td>Open the full <b>User Guide</b> from the Start menu.</td></tr>
+  </table>
+</div>
+
+</body>
+</html>
