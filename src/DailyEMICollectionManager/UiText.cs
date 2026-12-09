@@ -83,6 +83,7 @@ internal static class UiText
         ["No finance accounts yet."] = "હજી કોઈ ધિરાણ ખાતું નથી.",
         ["Account"] = "ખાતું",
         ["Account number"] = "ખાતા નંબર",
+        ["Assigned automatically when you save"] = "સાચવતી વખતે આપમેળે ફાળવાશે",
         ["Amount due"] = "હમણાં ચૂકવવાની રકમ",
         ["Outstanding"] = "કુલ બાકી",
         ["Due date"] = "ચુકવણીની તારીખ",

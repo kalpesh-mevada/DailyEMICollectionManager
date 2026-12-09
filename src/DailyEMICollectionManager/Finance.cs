@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 
 namespace DailyEMICollectionManager;
 
@@ -63,7 +64,7 @@ internal sealed partial class DataStore
         });
     }
 
-    public void OpenFinance(long customer, string reference, long amount, long emi, DateOnly disbursed, DateOnly first,
+    public void OpenFinance(long customer, string? reference, long amount, long emi, DateOnly disbursed, DateOnly first,
         IReadOnlyDictionary<long, FieldValue>? fields = null, string frequency = Daily)
     {
         RequireUser();
@@ -81,22 +82,37 @@ internal sealed partial class DataStore
         CreateAccount(customer, reference, total, null, schedule[0].Amount, schedule, null);
     }
 
-    private void CreateAccount(long customer, string reference, long amount, DateOnly? disbursed, long emi, List<EmiLine> schedule,
+    private void CreateAccount(long customer, string? reference, long amount, DateOnly? disbursed, long emi, List<EmiLine> schedule,
         IReadOnlyDictionary<long, FieldValue>? fields, string frequency = Daily)
     {
-        reference = Required(reference, "Account number");
-        Write("Account opened", reference, () =>
+        Write("Account opened", () =>
         {
+            string number = reference is null ? NextAccountNumber() : Required(reference, "Account number");
             Db.Run("""
                 INSERT INTO accounts(reference,customer_id,total,first_due,installment_count,disbursed_on,daily_emi,daily_emi_effective,frequency)
                 VALUES(?,?,?,?,?,?,?,?,?)
-                """, reference, customer, amount, Iso(schedule[0].Due), schedule.Count, disbursed is { } day ? Iso(day) : null,
+                """, number, customer, amount, Iso(schedule[0].Due), schedule.Count, disbursed is { } day ? Iso(day) : null,
                 emi, Iso(schedule[0].Due), CheckFrequency(frequency));
             long id = Db.LastId;
             foreach (var line in schedule)
                 Db.Run("INSERT INTO installments(account_id,due_date,amount) VALUES(?,?,?)", id, Iso(line.Due), line.Amount);
             SaveFields("Finance account", id, fields ?? new Dictionary<long, FieldValue>(), creating: true);
+            return number;
         });
+    }
+
+    private string NextAccountNumber()
+    {
+        // Strip leading zeroes so even long account numbers can be compared as text without SQLite integer overflow.
+        var latest = (string?)Db.Scalar("""
+            SELECT suffix FROM (
+                SELECT ltrim(substr(reference,4), '0') AS suffix FROM accounts WHERE reference LIKE 'AC-%'
+            )
+            WHERE suffix <> '' AND suffix NOT GLOB '*[^0-9]*'
+            ORDER BY length(suffix) DESC, suffix DESC LIMIT 1
+            """);
+        var next = BigInteger.Parse(latest ?? "0", CultureInfo.InvariantCulture) + 1;
+        return "AC-" + next.ToString("D3", CultureInfo.InvariantCulture);
     }
 
     public EmiRevision PreviewEmiChange(long account, long emi, DateOnly effective, DateOnly today)

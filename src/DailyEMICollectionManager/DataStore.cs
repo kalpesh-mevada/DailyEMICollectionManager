@@ -412,14 +412,16 @@ internal sealed partial class DataStore : IDisposable
         return Db.Query(sql, args);
     }
 
-    private void Write(string action, string detail, Action update)
+    private void Write(string action, string detail, Action update) => Write(action, () =>
+    {
+        update();
+        return detail;
+    });
+
+    private void Write(string action, Func<string> update)
     {
         var user = RequireUser();
-        Db.Transaction(() =>
-        {
-            update();
-            Log(Db, user.Name, action, detail);
-        });
+        Db.Transaction(() => Log(Db, user.Name, action, update()));
     }
 
     internal static void Log(Sqlite db, string actor, string action, string detail) =>

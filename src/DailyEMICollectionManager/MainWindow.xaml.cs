@@ -283,6 +283,7 @@ public partial class MainWindow : Window
     {
         long id = (long)Store.Read("SELECT id FROM accounts WHERE reference=?", account).Single()[0]!;
         var form = Form(Format("EMI schedule · {0}", account), 610);
+        form.Body.Children.Add(Metric("Total Outstanding", currency.Format(Store.Outstanding(id))));
         form.Body.Children.Add(Table(Store.Schedule(id), ["Due date", "Scheduled", "Paid", "Outstanding"], [1, 2, 3], 430).View);
         form.Window.ShowDialog();
     }

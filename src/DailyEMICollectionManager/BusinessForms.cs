@@ -64,7 +64,7 @@ public partial class MainWindow
         if (customers.Count == 0) throw new InvalidOperationException("Add a customer before opening a finance account.");
         var form = Form("Set Up EMI Account", 550);
         var customer = Field(form.Body, "Customer", Choices(customers));
-        var reference = Field(form.Body, "Account number", new TextBox { MaxLength = 90 });
+        Field(form.Body, "Account number", new TextBox { Text = T("Assigned automatically when you save"), IsReadOnly = true });
         var amount = Field(form.Body, CurrencyLabel("Amount given"), new TextBox());
         var disbursed = Field(form.Body, "Disbursement date", BusinessDatePicker(Today));
         var date = Field(form.Body, "First due date", BusinessDatePicker(Today, allowFuture: true));
@@ -93,7 +93,7 @@ public partial class MainWindow
             var lines = DataStore.Preview(currency.ParseInput(amount.Text), currency.ParseInput(emi.Text), PickerDate(date), kinds[frequency.SelectedIndex]);
             ShowEmiPreview(form.Window, lines);
         }, owner: form.Window));
-        Submit(form, "Save EMI Account", () => Store.OpenFinance(Chosen(customer), reference.Text, currency.ParseInput(amount.Text), currency.ParseInput(emi.Text),
+        Submit(form, "Save EMI Account", () => Store.OpenFinance(Chosen(customer), null, currency.ParseInput(amount.Text), currency.ParseInput(emi.Text),
             PickerDate(disbursed), PickerDate(date), fields(), kinds[frequency.SelectedIndex]));
 
         void Suggest()

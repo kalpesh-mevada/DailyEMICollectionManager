@@ -33,6 +33,7 @@ if (args.Length == 2)
 
 string working = Path.Combine(root, "business");
 string backup = Path.Combine(root, "portable.sqlite");
+AccountNumbering(Path.Combine(root, "account-numbering"));
 Seed(working);
 Verify(working);
 Console.WriteLine("Changed password, partial payment, customer, custom field and both due views survived reopening.");
@@ -277,6 +278,31 @@ void Ramesh(string path)
     Assert(store.CustomerReport(dec1, dec3.AddDays(1), "Closed")[1].Rows.Count == 1,
         "An advance payment that settles the balance should close the account.");
     Console.WriteLine("Ramesh acceptance example, EMI previews, typed fields, currency changes, Excel, reversals and advance closing passed.");
+}
+
+void AccountNumbering(string path)
+{
+    var today = DataStore.BusinessDate;
+    using (var store = new DataStore(path))
+    {
+        store.Initialize(original);
+        store.Login(original);
+        store.AddCustomer("Account numbering fixture", "555-0111", "Test address");
+        store.OpenFinance(1, "ac-009", 5000, 2500, today, today);
+        store.OpenFinance(1, "AC-120A", 5000, 2500, today, today);
+        store.DefineField(null, "Finance account", "Reference note", "Text", null, true, 0, true);
+        Reject(() => store.OpenFinance(1, null, 5000, 2500, today, today));
+        store.OpenFinance(1, null, 5000, 2500, today, today, new Dictionary<long, FieldValue> { [1] = new("First automatic account") });
+    }
+    using var reopened = new DataStore(path);
+    Assert(reopened.Open() && reopened.Login(original) is not null, "The account numbering fixture did not reopen.");
+    reopened.OpenFinance(1, null, 5000, 2500, today, today, new Dictionary<long, FieldValue> { [1] = new("Second automatic account") }, DataStore.Monthly);
+    string[] expected = ["ac-009", "AC-120A", "AC-010", "AC-011"];
+    Assert(reopened.Read("SELECT reference FROM accounts ORDER BY id").Select(row => (string)row[0]!).SequenceEqual(expected),
+        "Automatic account numbers should advance across restarts and failed saves while preserving existing references.");
+    Assert(reopened.Read("SELECT detail FROM audit WHERE action='Account opened' ORDER BY id").Select(row => (string)row[0]!).SequenceEqual(expected),
+        "Account audit entries should use the saved account numbers.");
+    Console.WriteLine("Account numbers incremented after reopening, kept legacy references and skipped failed saves.");
 }
 
 void ScheduleChanges(string path)

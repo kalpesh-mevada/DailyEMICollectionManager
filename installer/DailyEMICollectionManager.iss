@@ -1,5 +1,5 @@
 #ifndef ProductVersion
-  #define ProductVersion "1.12.0"
+  #define ProductVersion "1.13.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\artifacts\publish"

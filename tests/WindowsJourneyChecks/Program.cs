@@ -15,7 +15,7 @@ internal static class Program
     private const string Password = "Test fixture 2026";
     private const string Business = "Sample EMI Business";
     private const string Customer = "Asha Test";
-    private const string Account = "DEMO-01";
+    private const string Account = "AC-001";
     private const string Mobile = "+91 90000 12345";
     private static App app = null!;
     private static Exception? modalError;
@@ -280,7 +280,9 @@ internal static class Program
 
             InNextDialog("Set Up EMI Account", dialog =>
             {
-                Set(dialog, "Account number", Account);
+                var number = Field<TextBox>(dialog, "Account number");
+                Assert(number.IsReadOnly && number.Text == "Assigned automatically when you save",
+                    "New EMI accounts should allocate an account number automatically.");
                 Set(dialog, "Amount given (₹)", "300");
                 var emi = Field<TextBox>(dialog, "Daily EMI (₹)");
                 Assert(!emi.IsReadOnly && emi.Text == "3.00", "Daily EMI should be editable with the suggested amount.");
@@ -304,7 +306,7 @@ internal static class Program
             HasText(window, "Total Outstanding");
 
             var search = Field<TextBox>(window, "Search by customer name, mobile number, or account number");
-            foreach (var query in new[] { "Asha", "9000012345", "૯૦૦૦૦૧૨૩૪૫", "demo-01" })
+            foreach (var query in new[] { "Asha", "9000012345", "૯૦૦૦૦૧૨૩૪૫", "ac-001" })
             {
                 search.Text = query;
                 Assert(Grid(window).Items.Count == 1, $"Search did not find the account for {query}.");
