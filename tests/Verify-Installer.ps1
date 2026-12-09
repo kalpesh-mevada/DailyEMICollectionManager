@@ -15,7 +15,7 @@ $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) "$product
 $exe = Join-Path $installation 'DailyEMICollectionManager.exe'
 $uninstall = Join-Path $installation 'unins000.exe'
 $older = Join-Path $output 'DailyEMICollectionManager-TestSetup-1.4.0-x64.exe'
-$current = Join-Path $output 'DailyEMICollectionManager-TestSetup-1.5.0-x64.exe'
+$current = Join-Path $output 'DailyEMICollectionManager-TestSetup-1.6.0-x64.exe'
 $checks = Join-Path $root 'tests\RetentionChecks\bin\Release\net10.0\RetentionChecks.dll'
 $journey = Join-Path $root 'tests\WindowsJourneyChecks\bin\Release\net10.0-windows\WindowsJourneyChecks.dll'
 $silent = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-')
@@ -46,7 +46,7 @@ function Assert-Path([string]$Path, [bool]$Expected) {
 }
 
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-foreach ($version in @('1.4.0', '1.5.0')) {
+foreach ($version in @('1.4.0', '1.6.0')) {
     & $Iscc /Qp /DIsolatedTest "/DTestDataParent=$testParent" "/DProductVersion=$version" "/DSetupOutputDir=$output" (Join-Path $root 'installer\DailyEMICollectionManager.iss')
     if ($LASTEXITCODE -ne 0) { throw "Failed to compile test installer $version." }
 }

@@ -4,3 +4,5 @@ obj/
 artifacts/publish/
 artifacts/installer-test/
 *.user
+
+google-client.json

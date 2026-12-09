@@ -478,21 +478,29 @@ public partial class MainWindow : Window
     private void RestoreBackup()
     {
         var picker = new OpenFileDialog { Title = T("Choose a business backup"),
-            Filter = T("Business backups (*.sqlite;*.db)|*.sqlite;*.db|All files|*.*") };
+            Filter = T("Business backups (*.sqlite;*.db;*.demibak)|*.sqlite;*.db;*.demibak|All files|*.*") };
         if (picker.ShowDialog(this) != true) return;
+        bool encrypted = picker.FileName.EndsWith(BackupService.Extension, StringComparison.OrdinalIgnoreCase);
         var form = Form("Restore Backup");
         form.Body.Children.Add(RawText(picker.FileName, 14, Muted, 5));
         form.Body.Children.Add(Text("You’ll use the records and passwords from this backup. Any records already on this PC will be kept separately.",
             14, Ink, 12));
-        TextBox? name = null;
+        TextBox? name = null, key = null;
         PasswordBox? password = null;
+        if (encrypted) key = Field(form.Body, "Recovery key (needed on a new PC)", new TextBox { MaxLength = 80, FontFamily = new FontFamily("Consolas") });
         if (Store.CurrentUser is null)
         {
             name = Field(form.Body, "Administrator username from the backup", new TextBox());
             password = Field(form.Body, "Administrator password from the backup", new PasswordBox());
         }
         if (Submit(form, "Restore and Sign In", () =>
-                Store.Restore(picker.FileName, name is null ? null : new Credentials(name.Text, password!.Password)), refresh: false))
+            {
+                var credentials = name is null ? null : new Credentials(name.Text, password!.Password);
+                if (!encrypted) { Store.Restore(picker.FileName, credentials); return; }
+                using var prepared = Cloud.PrepareRestoreFromFile(picker.FileName, key!.Text);
+                Store.Restore(prepared.DatabasePath, credentials);
+                Cloud.CompleteRestore(prepared, null, "File");
+            }, refresh: false))
         {
             signInLanguage = null;
             ApplyPreferences(Store.SignInPreferences);
@@ -779,6 +787,15 @@ public partial class MainWindow : Window
                 _ => "The records couldn’t be saved or opened. Check the drive and try again."
             });
         }
+        if (error is BackupDecryptionException) return T(error.Message);
+        if (error is CloudException cloudError)
+            return T(cloudError.Kind switch
+            {
+                CloudFailure.Offline => "Google Drive can’t be reached. Check the internet connection and try again.",
+                CloudFailure.Auth => "Google sign-in was not completed or has expired. Connect Google Drive again.",
+                CloudFailure.Quota => "Your Google Drive is full. Free some space and try again.",
+                _ => "Google Drive could not complete the request. Try again later."
+            });
         if (error is UnauthorizedAccessException)
             return T("Windows blocked access. Choose a different folder or ask the person who installed the app to give your Windows account access.");
         if (error is IOException)

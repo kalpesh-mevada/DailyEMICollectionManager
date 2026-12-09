@@ -14,9 +14,12 @@ Use the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) a
 .\build.ps1 -Iscc 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
 dotnet run --project tests/RetentionChecks -c Release
 dotnet run --project tests/WindowsJourneyChecks -c Release
+dotnet run --project tests/CloudBackupChecks -c Release
 ```
 
 The build writes `artifacts\Setup.exe`. To sign the application, installer, and uninstaller, pass `-CertificateThumbprint` with the publisher certificate’s thumbprint and supply `-SignTool` if the Windows SDK SignTool is outside PATH. Add `-MachineCertificateStore` for a machine-store certificate. The script timestamps and verifies the signatures. [Microsoft SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool) · [Inno Setup signing](https://jrsoftware.org/inno-setup/documentation/topic_setup_signtool.htm)
+
+Online backup to Google Drive lives in `src/DailyEMICollectionManager/Cloud` and is tested against an in-memory fake Google by `tests/CloudBackupChecks` (run it like the other checks). It needs a Google “Desktop app” OAuth client saved as `google-client.json` beside the executable (or in the data folder); the installer ships it when a copy sits in the repository root. Do not commit real client secrets to a public repository.
 
 The WPF checks use synthetic records. The retention checks cover the Ramesh example, Excel output, SQLite backups, restoration, and migration. Run `tests\Verify-Installer.ps1` from an elevated PowerShell session for fresh install, uninstall, reinstall, and upgrade checks. The script uses a separate product ID and data folder.
 

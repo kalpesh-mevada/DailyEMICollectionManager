@@ -158,7 +158,7 @@ public partial class MainWindow
 
     private object?[] HistoryRow(BackupRow row) => new object?[]
     {
-        LocalTime(row.CreatedAt), T(row.Kind), T(row.LocalStatus), UploadText(row.UploadStatus), row.Size > 0 ? FormatSize(row.Size) : "—",
+        LocalTime(row.CreatedAt), T(row.Kind == "Scheduled" ? "Automatic" : "Manual"), T(row.LocalStatus), UploadText(row.UploadStatus), row.Size > 0 ? FormatSize(row.Size) : "—",
         row.Error.Length > 0 ? T(row.Error) : row.FileName
     };
 
