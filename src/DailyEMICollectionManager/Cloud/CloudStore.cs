@@ -52,6 +52,11 @@ internal sealed class CloudStore
         return db.LastId;
     });
 
+    public void RecordBrowserBackup(DateTimeOffset now, string name, string path, long size) => With(db => db.Run("""
+        INSERT INTO backups(created_at,kind,file_name,local_path,size,local_status,upload_status)
+        VALUES(?,'Browser',?,?,?,'Verified','Browser')
+        """, Stamp(now), name, path, size));
+
     public void SetLocal(long id, string status, string business, string fileName, string localPath, long size, string sha, string meta = "{}", string error = "") =>
         With(db => db.Run("UPDATE backups SET local_status=?,business=?,file_name=?,local_path=?,size=?,sha256=?,meta=?,error=? WHERE id=?",
             status, business, fileName, localPath, size, sha, meta, error, id));
@@ -64,14 +69,11 @@ internal sealed class CloudStore
 
     public void ReopenFailedUploads() => With(db => db.Run("UPDATE backups SET upload_status='Pending',error='' WHERE upload_status='Failed' AND local_status='Verified' AND local_path<>''"));
 
-    public void SetLocalGone(long id) => With(db => db.Run("UPDATE backups SET local_path='',local_status='Removed' WHERE id=? AND local_status='Verified'", id));
-
     public BackupRow? Backup(long id) => With(db => db.Query(Select + " WHERE id=?", id).Select(Map).SingleOrDefault());
-    public List<BackupRow> Backups(int limit = 500) => With(db => db.Query(Select + " ORDER BY id DESC LIMIT ?", limit).Select(Map).ToList());
+    public List<BackupRow> Backups() => With(db => db.Query(Select + " ORDER BY id DESC").Select(Map).ToList());
     public List<BackupRow> Pending() => With(db => db.Query(Select + " WHERE upload_status='Pending' ORDER BY id DESC").Select(Map).ToList());
     public BackupRow? LastUploaded() => With(db => db.Query(Select + " WHERE upload_status='Uploaded' ORDER BY uploaded_at DESC, id DESC LIMIT 1").Select(Map).FirstOrDefault());
-    public BackupRow? Latest() => With(db => db.Query(Select + " ORDER BY id DESC LIMIT 1").Select(Map).FirstOrDefault());
-    public List<BackupRow> WithLocalFiles() => With(db => db.Query(Select + " WHERE local_path<>'' ORDER BY id DESC").Select(Map).ToList());
+    public BackupRow? Latest() => With(db => db.Query(Select + " WHERE kind<>'Browser' ORDER BY id DESC LIMIT 1").Select(Map).FirstOrDefault());
 
     /// <summary>An upload that was running when the program stopped is treated as pending, so it is retried.</summary>
     public void ResetInterrupted() => With(db =>

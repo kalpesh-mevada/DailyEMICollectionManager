@@ -122,7 +122,7 @@ public partial class MainWindow
         preview.Body.Children.Add(RawText(Format("{0} instalments · Total {1}", lines.Count,
             currency.Format(lines.Sum(line => line.Amount))), 15, Muted, 10));
         preview.Body.Children.Add(Table(lines.Select(line => new object?[] { DataStore.Iso(line.Due), line.Amount }).ToList(),
-            ["Due date", "Amount"], [1], 380));
+            ["Due date", "Amount"], [1], 380).View);
         Actions(preview.Body).Children.Add(Button("Done", preview.Window.Close, true, preview.Window));
         preview.Window.ShowDialog();
     }
@@ -208,9 +208,10 @@ public partial class MainWindow
             SelectedIndex = Array.IndexOf(scopes, initialScope) });
         var buttons = Actions(form.Body);
         var content = new ContentControl { Margin = new Thickness(0, 10, 0, 0) };
+        DataGrid? grid = null;
         form.Body.Children.Add(content);
         string Scope() => scopes[scope.SelectedIndex];
-        FieldDefinition SelectedField() => Store.Definitions(Scope()).Single(field => field.Id == SelectedId((DataGrid)content.Content));
+        FieldDefinition SelectedField() => Store.Definitions(Scope()).Single(field => field.Id == SelectedId(grid!));
         buttons.Children.Add(Button("Add custom field", () => { EditField(Scope(), null, form.Window); Refresh(); }, true, form.Window));
         buttons.Children.Add(Button("Edit custom field", () => { EditField(Scope(), SelectedField(), form.Window); Refresh(); }, owner: form.Window));
         buttons.Children.Add(Button("Picklist options", () => ManageOptions(SelectedField(), form.Window), owner: form.Window));
@@ -218,9 +219,14 @@ public partial class MainWindow
         Refresh();
         form.Window.ShowDialog();
 
-        void Refresh() => content.Content = Table(Store.Definitions(Scope()).Select(f => new object?[] { f.Id, f.Label, f.Kind,
-            f.Required ? "Yes" : "No", f.Order, f.Active ? "Active" : "Inactive" }).ToList(),
-            ["ID", "Field", "Type", "Required", "Display order", "Status"], [], 370);
+        void Refresh()
+        {
+            var table = Table(Store.Definitions(Scope()).Select(f => new object?[] { f.Id, f.Label, f.Kind,
+                f.Required ? "Yes" : "No", f.Order, f.Active ? "Active" : "Inactive" }).ToList(),
+                ["ID", "Field", "Type", "Required", "Display order", "Status"], [], 370);
+            grid = table.Grid;
+            content.Content = table.View;
+        }
     }
 
     private void EditField(string scope, FieldDefinition? field, Window owner)
@@ -255,20 +261,26 @@ public partial class MainWindow
         var form = Form("Picklist options", 610, owner);
         var buttons = Actions(form.Body);
         var content = new ContentControl { Margin = new Thickness(0, 10, 0, 0) };
+        DataGrid? grid = null;
         form.Body.Children.Add(content);
         var parents = field.Parent is long id ? Store.FieldOptions(id) : [];
         buttons.Children.Add(Button("Add picklist option", () => { EditOption(null); Refresh(); }, true, form.Window));
         buttons.Children.Add(Button("Edit picklist option", () =>
         {
-            EditOption(Store.FieldOptions(field.Id).Single(option => option.Id == SelectedId((DataGrid)content.Content)));
+            EditOption(Store.FieldOptions(field.Id).Single(option => option.Id == SelectedId(grid!)));
             Refresh();
         }, owner: form.Window));
         Refresh();
         form.Window.ShowDialog();
 
-        void Refresh() => content.Content = Table(Store.FieldOptions(field.Id).Select(option => new object?[] { option.Id,
-            option.Label, parents.FirstOrDefault(parent => parent.Id == option.Parent)?.Label, option.Active ? "Active" : "Inactive" })
-            .ToList(), ["ID", "Option label", "Parent option", "Status"], [], 330);
+        void Refresh()
+        {
+            var table = Table(Store.FieldOptions(field.Id).Select(option => new object?[] { option.Id,
+                option.Label, parents.FirstOrDefault(parent => parent.Id == option.Parent)?.Label, option.Active ? "Active" : "Inactive" })
+                .ToList(), ["ID", "Option label", "Parent option", "Status"], [], 330);
+            grid = table.Grid;
+            content.Content = table.View;
+        }
 
         void EditOption(FieldOption? option)
         {

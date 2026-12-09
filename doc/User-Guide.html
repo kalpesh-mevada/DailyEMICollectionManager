@@ -81,7 +81,7 @@
 <div class="page">
   <header>
     <h1>Daily EMI Collection Manager</h1>
-    <p>User guide · Version <span id="application-version">1.8.0</span></p>
+    <p>User guide · Version <span id="application-version">1.11.1</span></p>
     <p>A simple, picture-by-picture guide. It shows how to give a loan, collect the daily EMI, print a receipt, see who has not paid, and keep your records safe.</p>
     <p lang="gu">ગુજરાતીમાં વાંચો: <a href="User-Guide.gu.html">ગુજરાતી માર્ગદર્શિકા</a></p>
   </header>
@@ -115,6 +115,7 @@
         <li><span class="where"><b>Where:</b> Menu → Customers</span> tells you which screen to open first. The <strong>menu</strong> is the dark green bar on the left side of the app.</li>
       </ul>
       <p>The app works <strong>without internet</strong>. All your records stay on this computer. The names and amounts in the pictures are examples only.</p>
+      <p>Lists with more than 25 results show <strong>Previous page</strong> and <strong>Next page</strong> below the table. Use <strong>Rows per page</strong> to show 25, 50, or 100 results at a time. Search and column sorting apply to the whole list and take you back to the first page.</p>
       <h3>Words you will see</h3>
       <table>
         <tbody>
@@ -175,22 +176,17 @@
         </li>
         <li>Type your <strong>Business name</strong> and click <span class="num">1</span> <strong>Continue</strong>. This name is printed on every receipt.
           <figure>
-            <img src="images/02-setup-business.png" alt="Step 1 of 3: Business name and Continue" width="964" height="581" />
+            <img src="images/02-setup-business.png" alt="Step 1 of 2: Business name and Continue" width="964" height="581" />
           </figure>
         </li>
-        <li>Create <strong>your own login</strong>: a username and a password of <strong>at least 10 characters</strong>. Type the password twice, then click <span class="num">1</span> <strong>Continue</strong>.
+        <li>Create <strong>your own login</strong>: a username and a password of <strong>at least 10 characters</strong>. Type the password twice, then click <span class="num">1</span> <strong>Finish Setup</strong>.
           <figure>
-            <img src="images/03-setup-admin.png" alt="Step 2 of 3: administrator username and password" width="964" height="581" />
+            <img src="images/03-setup-admin.png" alt="Step 2 of 2: administrator username and password" width="964" height="581" />
           </figure>
           <div class="warn"><p><strong>Write down this username and password and keep them safe.</strong> You need them every day, and also to restore a backup. Nobody can recover a lost password for you.</p></div>
         </li>
-        <li>Add your <strong>first customer</strong>: name, mobile number, and address. Notes are optional. Click <span class="num">1</span> <strong>Finish Setup</strong>.
-          <figure>
-            <img src="images/04-setup-customer.png" alt="Step 3 of 3: first customer's details and Finish Setup" width="964" height="581" />
-          </figure>
-        </li>
       </ol>
-      <p>Done! The app opens the <strong>Daily Collection</strong> screen. Next, <a href="#accounts">give this customer a loan</a>.</p>
+      <p>Done! The app opens the <strong>Customers</strong> screen, which is empty. Next, <a href="#customers">add your first customer</a> and then <a href="#accounts">give them a loan</a>. Customers are added only after you sign in.</p>
     </section>
 
     <section id="signin">
@@ -488,11 +484,11 @@
     <section id="preferences">
       <h2>11. Language, dark mode, and password</h2>
       <p class="where"><b>Where:</b> Menu → Profile Settings</p>
-      <p>Choose a <strong>Date format</strong> and a <strong>Time format</strong> for your account, then select <strong>Save preferences</strong>. Administrators can open <strong>Custom field settings</strong> here and choose the module to configure, including <strong>Backup &amp; Restore</strong>.</p>
+      <p>Choose a <strong>Date format</strong> and a <strong>Time format</strong> for your account, then select <strong>Save preferences</strong>.</p>
       <ol class="steps">
-        <li><span class="num">1</span> <strong>Language</strong>: choose English or <span lang="gu">ગુજરાતી</span>.</li>
-        <li><span class="num">2</span> <strong>Appearance</strong>: choose Light mode or Dark mode.</li>
-        <li>Click <span class="num">3</span> <strong>Save preferences</strong>. These choices are only for your login.</li>
+        <li>Use <strong>Language</strong> to choose English or <span lang="gu">ગુજરાતી</span>.</li>
+        <li>Use <strong>Appearance</strong> to choose Light mode or Dark mode.</li>
+        <li>Click <strong>Save preferences</strong>. These choices are only for your login.</li>
       </ol>
       <figure>
         <img src="images/21-profile.png" alt="Profile Settings with Language, Appearance, Save preferences and Change password" width="1224" height="681" />
@@ -503,7 +499,7 @@
       </figure>
       <h3>Change your password</h3>
       <ol class="steps">
-        <li>Click <span class="num">4</span> <strong>Change password</strong> (see the Profile Settings picture).</li>
+        <li>Click <strong>Change password</strong> in Profile Settings.</li>
         <li>Type your <strong>current</strong> password, then the <strong>new</strong> password (10 to 256 characters) two times.</li>
         <li>Click <span class="num">1</span> <strong>Change password</strong>.</li>
       </ol>
@@ -565,7 +561,7 @@
       <h3>Extra fields (custom fields)</h3>
       <p>Extra fields let you keep more information, for example a guarantor’s name, a customer’s area, or a vehicle number.</p>
       <ol class="steps">
-        <li>Click <strong>Custom field settings</strong>. (Or click <strong>Configure fields</strong> at the top right of any screen.)</li>
+        <li>Click <strong>Custom field settings</strong> in <strong>Administration</strong>. Screens with extra fields also offer <strong>Configure fields</strong> at the top right.</li>
         <li>In <span class="num">1</span> <strong>Form</strong>, choose the screen where the field should appear, for example Customer.</li>
         <li>Click <span class="num">2</span> <strong>Add custom field</strong>.
           <figure>
@@ -600,7 +596,6 @@
           <tr><th scope="row">Payment history</th><td>The selected payment. Also shown on the payment form.</td></tr>
           <tr><th scope="row">All Customer Report</th><td>The dates and status currently selected.</td></tr>
           <tr><th scope="row">Administration</th><td>The whole business.</td></tr>
-          <tr><th scope="row">Profile Settings</th><td>The signed-in user.</td></tr>
         </tbody>
       </table>
     </section>
@@ -638,14 +633,15 @@
       <h3 id="google-drive">Automatic online backup to Google Drive</h3>
       <p>The app can also back up your records to <strong>your own Google Drive</strong> every day, in an encrypted file only you can open. The app keeps working with no internet; a waiting backup uploads by itself when the internet returns. This is for backup and restore, not for using the same records on two PCs at once.</p>
       <h4>Use Google Drive in your browser</h4>
-      <p>When you see <strong>Open Google Drive</strong>, use your Google account in the browser. <strong>Sync Now in browser</strong> saves an encrypted backup and opens Drive. Choose <strong>New → File upload</strong> in Drive and select the encrypted file. Keep the recovery key separately.</p>
-      <p>To restore, select <strong>Restore from Google Drive</strong>, sign in in the browser, and download your backup. Return to the app, select <strong>Choose downloaded backup</strong>, and enter your recovery key. On a new PC, also enter the administrator credentials from that backup.</p>
-      <p>If your installer includes the publisher’s Google sign-in configuration, <strong>Connect Google Drive</strong> provides an in-app backup list and automatic uploads after browser consent. Otherwise, upload and download through the browser.</p>
+      <p>Select <strong>Upload backup in browser</strong>. The app saves an encrypted copy you can find with <strong>Open local backups</strong>. If this is your first encrypted backup, save the recovery key when prompted.</p>
+      <p>Choose <strong>Copy path and open Google Drive</strong>. Open or create <strong>Daily EMI Collector Manager Backup</strong> and choose <strong>New → File upload</strong>. Paste the copied path into <strong>File name</strong> and choose <strong>Open</strong>. Drive confirms the upload. Backup History marks this copy as <strong>Managed in browser</strong>.</p>
+      <p>To restore, select <strong>Restore from Google Drive</strong> and download the encrypted backup in your browser. Return to the app, select <strong>Choose downloaded backup</strong>, and pick the <code>.demibak</code> file. The picker starts in the standard Downloads folder if available. Enter your recovery key when prompted. On a new PC, also enter the administrator credentials from that backup.</p>
+      <p>Installers that include the publisher’s Google sign-in configuration offer <strong>Sync Now</strong> and automatic uploads after browser consent.</p>
 
       <h4>Connect Google Drive</h4>
-      <p class="where"><b>Where:</b> Menu → Backup &amp; Restore → Connect Google Drive</p>
+      <p class="where"><b>Where:</b> Menu → Backup &amp; Restore → Sync Now</p>
       <ol class="steps">
-        <li>Sign in as an administrator, open <strong>Backup &amp; Restore</strong>, and click <strong>Connect Google Drive</strong>.</li>
+        <li>Sign in as an administrator, open <strong>Backup &amp; Restore</strong>, and click <strong>Sync Now</strong>.</li>
         <li>Your web browser opens. Choose the Google account for your backups and allow access. You never type your Google password into this app.</li>
         <li>The app shows your <strong>recovery key</strong> (52 letters and numbers). Copy it, print it, or save it to a file, tick <strong>I have saved my recovery key in a safe place</strong>, and click <strong>Done</strong>.</li>
         <li>The first backup starts at once. After that, a backup runs every day at the time set in <strong>Backup settings</strong> (10:00 PM India time to start with).</li>
@@ -656,16 +652,19 @@
       <ul>
         <li>The boxes at the top show Google Drive status, the Google account, the <strong>last successful online backup</strong>, the <strong>next scheduled backup</strong>, and the last result.</li>
         <li>A banner on every screen warns you if the last successful online backup is <strong>more than 24 hours old</strong>, if a backup is waiting for the internet, or if you must reconnect.</li>
-        <li>With Drive connected and the network available, choose <strong>Sync Now</strong> to create and upload an encrypted backup immediately.</li>
+        <li>With Drive connected, <strong>Sync Now</strong> uploads an encrypted backup directly into <strong>Daily EMI Collector Manager Backup</strong> in My Drive. Use <strong>Open Google backup folder</strong> to see the files. Earlier Drive backups also appear in <strong>Restore from Google Drive</strong>.</li>
         <li>In <strong>Backup settings</strong>, turn on <strong>Automatically sync changes when online</strong> and save. With the app open, it groups recent business changes into an encrypted backup. If the connection drops, pending uploads resume when the network returns. The daily scheduled backup has its own switch.</li>
         <li><strong>Backup History</strong> lists each backup with its date and time, whether it was saved on this PC, whether it uploaded, its size, and any problem. <strong>Activity log</strong> records connecting, backups, restores and when the key was shown.</li>
-        <li><strong>Backup settings</strong> lets you switch daily backup on or off, change the time, and choose how many daily backups to keep (30 to start with). Older ones are removed only after a new backup has uploaded, and the newest is never removed.</li>
+        <li>Use <strong>Backup settings</strong> to switch daily backup on or off and change the time.</li>
+        <li>Every completed backup stays where it was saved until you delete it, including multiple backups from the same day. Use <strong>Open local backups</strong> to find encrypted copies in File Explorer. For backups you saved manually, open the folder you chose when saving.</li>
         <li>The program must be open at the backup time. If the PC was off, the backup runs when you next open the program.</li>
         <li><strong>Change Google account</strong> and <strong>Disconnect Google Drive</strong> are in the same screen. Backups already in Drive stay there.</li>
       </ul>
 
-      <h4>Restore from Google Drive (also on a new PC)</h4>
-      <p class="where"><b>Where:</b> Welcome screen, or Backup &amp; Restore → Restore from Google Drive</p>
+      <div style="break-inside: avoid">
+        <h4>Restore from Google Drive (also on a new PC)</h4>
+        <p class="where"><b>Where:</b> Welcome screen, or Backup &amp; Restore → Restore from Google Drive</p>
+      </div>
       <ol class="steps">
         <li>Click <strong>Restore from Google Drive</strong>, then <strong>Sign in with Google</strong> and choose the account that holds your backups.</li>
         <li>Choose a backup from the list (date, time, business name, size).</li>

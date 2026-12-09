@@ -25,7 +25,7 @@ internal static class UiText
         ["Password (10–256 characters)"] = "પાસવર્ડ (૧૦ થી ૨૫૬ અક્ષર)",
         ["Confirm password"] = "પાસવર્ડ ફરી લખો",
         ["Add your first customer"] = "તમારો પ્રથમ ગ્રાહક ઉમેરો",
-        ["Step {0} of 3"] = "૩માંથી પગલું {0}",
+        ["Step {0} of 2"] = "૨માંથી પગલું {0}",
         ["Continue"] = "આગળ વધો",
         ["Back"] = "પાછળ",
         ["Finish Setup"] = "સેટઅપ પૂર્ણ કરો",
@@ -401,19 +401,31 @@ internal static class UiText
         ["Replaced by a newer backup"] = "નવા બેકઅપથી બદલાયો",
         ["Waiting to upload"] = "અપલોડની રાહ જોઈ રહ્યો છે",
         ["Connect Google Drive"] = "ગૂગલ ડ્રાઇવ જોડો",
+        ["Browser upload"] = "બ્રાઉઝરથી અપલોડ",
+        ["Managed in browser"] = "બ્રાઉઝરમાં સંચાલિત",
         ["Open Google Drive"] = "ગૂગલ ડ્રાઇવ ખોલો",
         ["Back up to Google Drive"] = "ગૂગલ ડ્રાઇવમાં બેકઅપ લો",
-        ["Save encrypted backup"] = "એન્ક્રિપ્ટ કરેલું બેકઅપ સાચવો",
         ["Choose downloaded backup"] = "ડાઉનલોડ કરેલું બેકઅપ પસંદ કરો",
-        ["Open Google Drive in your browser to sign in, upload an encrypted backup, or download one for restore."] =
-            "સાઇન ઇન કરવા, એન્ક્રિપ્ટ કરેલું બેકઅપ અપલોડ કરવા અથવા પુનઃસ્થાપન માટે ડાઉનલોડ કરવા બ્રાઉઝરમાં ગૂગલ ડ્રાઇવ ખોલો.",
+        ["This installation uses browser uploads. The app saves an encrypted copy for you to upload in Google Drive."] =
+            "આ ઇન્સ્ટોલેશનમાં બ્રાઉઝરથી અપલોડ થાય છે. ગૂગલ ડ્રાઇવમાં અપલોડ કરવા માટે એપ એન્ક્રિપ્ટ કરેલી નકલ સાચવે છે.",
+        ["Sync Now uploads an encrypted backup directly to Daily EMI Collector Manager Backup in Google Drive."] =
+            "હમણાં સિંક કરો એન્ક્રિપ્ટ કરેલું બેકઅપ સીધું ગૂગલ ડ્રાઇવના Daily EMI Collector Manager Backup ફોલ્ડરમાં અપલોડ કરે છે.",
+        ["Select Sync Now to sign in with Google in your browser and upload your backup."] =
+            "બ્રાઉઝરમાં ગૂગલથી સાઇન ઇન કરીને બેકઅપ અપલોડ કરવા હમણાં સિંક કરો પસંદ કરો.",
+        ["Open Google backup folder"] = "ગૂગલ બેકઅપ ફોલ્ડર ખોલો",
         ["Use Open Google Drive to manage your backups in the browser."] = "બ્રાઉઝરમાં બેકઅપ સંભાળવા ગૂગલ ડ્રાઇવ ખોલો પસંદ કરો.",
-        ["Sign in to Google Drive in your browser. Choose New, then File upload, and select this encrypted backup.\n{0}"] =
-            "બ્રાઉઝરમાં ગૂગલ ડ્રાઇવમાં સાઇન ઇન કરો. New, પછી File upload પસંદ કરો અને આ એન્ક્રિપ્ટ કરેલું બેકઅપ પસંદ કરો.\n{0}",
+        ["Your encrypted backup is saved on this PC. Finish the upload in Google Drive."] =
+            "તમારું એન્ક્રિપ્ટ કરેલું બેકઅપ આ PC પર સાચવ્યું છે. ગૂગલ ડ્રાઇવમાં અપલોડ પૂરું કરો.",
+        ["Backup file"] = "બેકઅપ ફાઇલ",
+        ["Copy path and open Google Drive"] = "ફાઇલનું સ્થાન કૉપિ કરો અને ગૂગલ ડ્રાઇવ ખોલો",
+        ["In Google Drive, open or create Daily EMI Collector Manager Backup, then choose New → File upload. Paste the copied path into File name and choose Open."] =
+            "ગૂગલ ડ્રાઇવમાં Daily EMI Collector Manager Backup ફોલ્ડર ખોલો અથવા બનાવો. પછી New → File upload પસંદ કરો. કૉપિ કરેલું સ્થાન File nameમાં પેસ્ટ કરીને Open પસંદ કરો.",
+        ["Preparing encrypted backup…"] = "એન્ક્રિપ્ટ કરેલું બેકઅપ તૈયાર થઈ રહ્યું છે…",
+        ["The app is saving a copy of your records on this PC."] = "એપ તમારા રેકોર્ડની નકલ આ PC પર સાચવી રહી છે.",
         ["Sign in to Google Drive in your browser. Download the backup to this PC, then choose it here to restore."] =
             "બ્રાઉઝરમાં ગૂગલ ડ્રાઇવમાં સાઇન ઇન કરો. બેકઅપ આ PC પર ડાઉનલોડ કરો અને પુનઃસ્થાપન માટે અહીં પસંદ કરો.",
         ["Sync Now"] = "હમણાં સિંક કરો",
-        ["Sync Now in browser"] = "હમણાં બ્રાઉઝરમાં સિંક કરો",
+        ["Upload backup in browser"] = "બ્રાઉઝરમાં બેકઅપ અપલોડ કરો",
         ["Connect to the internet to sync."] = "સિંક કરવા ઇન્ટરનેટ સાથે જોડાઓ.",
         ["Automatically sync changes when online"] = "ઇન્ટરનેટ હોય ત્યારે ફેરફારો આપમેળે સિંક કરો",
         ["Change Google account"] = "ગૂગલ ખાતું બદલો",
@@ -458,9 +470,11 @@ internal static class UiText
         ["Sign in to Google first."] = "પહેલા ગૂગલમાં સાઇન-ઇન કરો.",
         ["Back up automatically every day"] = "દરરોજ આપમેળે બેકઅપ લો",
         ["Backup time (India time, HH:MM)"] = "બેકઅપનો સમય (ભારતીય સમય, HH:MM)",
-        ["Daily backups to keep"] = "જાળવવાના દૈનિક બેકઅપની સંખ્યા",
-        ["The program must be open at that time. If the PC was off, the backup runs when the program is opened next. The newest backup of each day is kept; older ones are removed only after a new backup has uploaded."] =
-            "તે સમયે પ્રોગ્રામ ખુલ્લો હોવો જોઈએ. PC બંધ હોય તો પ્રોગ્રામ આગલી વાર ખૂલે ત્યારે બેકઅપ લેવાશે. દરેક દિવસનો નવો બેકઅપ જળવાય છે; જૂના બેકઅપ નવો બેકઅપ અપલોડ થયા પછી જ દૂર થાય છે.",
+        ["Open local backups"] = "આ PC પરના બેકઅપ ખોલો",
+        ["The program must be open at that time. If the PC was off, the backup runs when the program is opened next."] =
+            "તે સમયે પ્રોગ્રામ ખુલ્લો હોવો જોઈએ. PC બંધ હોય તો પ્રોગ્રામ આગલી વાર ખૂલે ત્યારે બેકઅપ લેવાશે.",
+        ["Backups are kept until you delete them yourself in File Explorer or Google Drive."] =
+            "ફાઇલ એક્સપ્લોરર અથવા ગૂગલ ડ્રાઇવમાં તમે જાતે કાઢી ન નાખો ત્યાં સુધી બેકઅપ જળવાઈ રહે છે.",
         ["Enter your password to see the recovery key."] = "રિકવરી કી જોવા માટે તમારો પાસવર્ડ લખો.",
         ["The recovery key is missing. Create a new recovery key in Backup & Restore."] = "રિકવરી કી મળતી નથી. બેકઅપ અને પુનઃસ્થાપનમાં નવી રિકવરી કી બનાવો.",
         ["Make a new recovery key? Backups made with an older key can only be opened with that older key."] =
@@ -493,7 +507,6 @@ internal static class UiText
         ["Another backup or restore is already running. Try again in a minute."] = "બીજો બેકઅપ કે પુનઃસ્થાપન ચાલુ છે. એક મિનિટ પછી ફરી પ્રયાસ કરો.",
         ["Enter the recovery key for this backup."] = "આ બેકઅપની રિકવરી કી લખો.",
         ["Enter the time as HH:MM, for example 22:00."] = "સમય HH:MM રૂપે લખો, જેમ કે 22:00.",
-        ["Keep between 1 and 365 daily backups."] = "૧ થી ૩૬૫ દૈનિક બેકઅપ જાળવો.",
         ["This file is not an encrypted backup."] = "આ ફાઇલ એન્ક્રિપ્ટ કરેલો બેકઅપ નથી.",
         ["This recovery key does not match this backup."] = "આ રિકવરી કી આ બેકઅપ સાથે મેળ ખાતી નથી.",
         ["The backup file is damaged or incomplete."] = "બેકઅપ ફાઇલ બગડેલી અથવા અધૂરી છે.",
@@ -532,6 +545,10 @@ internal static class UiText
         ["An administrator viewed the recovery key."] = "સંચાલકે રિકવરી કી જોઈ.",
         ["Automatic"] = "આપમેળે",
         ["Search this list"] = "આ યાદીમાં શોધો",
+        ["Previous page"] = "પાછલું પાનું",
+        ["Next page"] = "આગલું પાનું",
+        ["Rows per page"] = "દર પાને પંક્તિઓ",
+        ["Page {0} of {1} · {2} rows"] = "{1}માંથી પાનું {0} · {2} પંક્તિઓ",
         ["All payments"] = "બધી ચુકવણીઓ",
         ["Search by customer, account, amount, method, collector, or reference"] = "ગ્રાહક, ખાતું, રકમ, પદ્ધતિ, વસૂલાત કરનાર કે સંદર્ભથી શોધો",
         ["No payments match your search."] = "તમારી શોધ સાથે કોઈ ચુકવણી મેળ ખાતી નથી."

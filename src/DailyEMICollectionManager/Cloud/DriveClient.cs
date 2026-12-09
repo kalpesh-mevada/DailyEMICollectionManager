@@ -14,15 +14,11 @@ internal sealed record DriveFile(string Id, string Name, long Size, DateTimeOffs
 
 internal interface IBackupCloud
 {
-    /// <summary>Finds or creates nested private folders and returns the innermost folder's id.</summary>
-    Task<string> EnsurePathAsync(IReadOnlyList<string> names, CancellationToken cancellation);
-    Task<DriveFile?> FindAsync(string folderId, string name, CancellationToken cancellation);
+    Task<string> EnsureRootFolderAsync(string name, CancellationToken cancellation);
     /// <summary>Uploads a file once. If a complete copy with the same name and checksum exists, nothing is uploaded again.</summary>
     Task<DriveFile> UploadAsync(string folderId, string name, string path, IReadOnlyDictionary<string, string> properties, CancellationToken cancellation);
     Task<List<DriveFile>> ListBackupsAsync(CancellationToken cancellation);
     Task DownloadAsync(string fileId, string destination, CancellationToken cancellation);
-    Task DeleteAsync(string fileId, CancellationToken cancellation);
-    Task DeleteFolderIfEmptyAsync(string folderId, CancellationToken cancellation);
 }
 
 /// <summary>
@@ -36,34 +32,22 @@ internal sealed class DriveClient(HttpClient http, GoogleEndpoints endpoints, Fu
     public const string MarkerValue = "backup";
     private const string Fields = "id,name,size,createdTime,appProperties,parents";
 
-    public async Task<string> EnsurePathAsync(IReadOnlyList<string> names, CancellationToken cancellation)
+    public async Task<string> EnsureRootFolderAsync(string name, CancellationToken cancellation)
     {
-        string? parent = null;
-        foreach (var name in names)
-        {
-            var query = $"mimeType='{FolderType}' and name='{Escape(name)}' and trashed=false" + (parent is null ? "" : $" and '{Escape(parent)}' in parents");
-            var found = (await QueryAsync(query, cancellation)).FirstOrDefault();
-            if (found is not null) { parent = found.Id; continue; }
-            var body = new Dictionary<string, object> { ["name"] = name, ["mimeType"] = FolderType };
-            if (parent is not null) body["parents"] = new[] { parent };
-            using var response = await SendAsync(() => Json(HttpMethod.Post, $"{endpoints.DriveUrl}/files?fields={Fields}", body), cancellation);
-            parent = Parse(await Text(response, cancellation)).Id;
-        }
-        return parent ?? throw new ArgumentException("A folder name is required.", nameof(names));
+        var query = $"mimeType='{FolderType}' and name='{Escape(name)}' and trashed=false and 'root' in parents";
+        var found = (await QueryAsync(query, cancellation)).FirstOrDefault();
+        if (found is not null) return found.Id;
+        var body = new Dictionary<string, object> { ["name"] = name, ["mimeType"] = FolderType };
+        using var response = await SendAsync(() => Json(HttpMethod.Post, $"{endpoints.DriveUrl}/files?fields={Fields}", body), cancellation);
+        return Parse(await Text(response, cancellation)).Id;
     }
-
-    public async Task<DriveFile?> FindAsync(string folderId, string name, CancellationToken cancellation) =>
-        (await QueryAsync($"name='{Escape(name)}' and '{Escape(folderId)}' in parents and trashed=false and mimeType!='{FolderType}'", cancellation)).FirstOrDefault();
 
     public async Task<DriveFile> UploadAsync(string folderId, string name, string path, IReadOnlyDictionary<string, string> properties, CancellationToken cancellation)
     {
         long length = new FileInfo(path).Length;
-        var existing = await FindAsync(folderId, name, cancellation);
-        if (existing is not null)
-        {
-            if (existing.Size == length && existing.Property("sha") == properties.GetValueOrDefault("sha", "?")) return existing;
-            await DeleteAsync(existing.Id, cancellation);
-        }
+        var matches = await QueryAsync($"name='{Escape(name)}' and '{Escape(folderId)}' in parents and trashed=false and mimeType!='{FolderType}'", cancellation);
+        var existing = matches.FirstOrDefault(file => file.Size == length && file.Property("sha") == properties.GetValueOrDefault("sha", "?"));
+        if (existing is not null) return existing;
         var metadata = new Dictionary<string, object> { ["name"] = name, ["parents"] = new[] { folderId }, ["appProperties"] = properties };
         using var start = await SendAsync(() =>
         {
@@ -112,15 +96,10 @@ internal sealed class DriveClient(HttpClient http, GoogleEndpoints endpoints, Fu
         catch { File.Delete(destination); throw; }
     }
 
-    public async Task DeleteAsync(string fileId, CancellationToken cancellation)
+    private async Task DeleteAsync(string fileId, CancellationToken cancellation)
     {
         try { using var _ = await SendAsync(() => new HttpRequestMessage(HttpMethod.Delete, $"{endpoints.DriveUrl}/files/{Uri.EscapeDataString(fileId)}"), cancellation); }
         catch (CloudException error) when (error.Message.Contains("404", StringComparison.Ordinal)) { }
-    }
-
-    public async Task DeleteFolderIfEmptyAsync(string folderId, CancellationToken cancellation)
-    {
-        if ((await QueryAsync($"'{Escape(folderId)}' in parents and trashed=false", cancellation)).Count == 0) await DeleteAsync(folderId, cancellation);
     }
 
     private async Task<List<DriveFile>> QueryAsync(string query, CancellationToken cancellation)

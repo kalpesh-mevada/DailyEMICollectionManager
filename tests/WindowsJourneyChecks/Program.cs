@@ -1,6 +1,7 @@
 using DailyEMICollectionManager;
 using System.Data;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -20,26 +21,133 @@ internal static class Program
     private static Exception? modalError;
 
     [STAThread]
-    public static void Main(string[] args)
+    public static int Main(string[] args)
     {
-        var data = args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), $"emi-journey-{Guid.NewGuid():N}");
-        app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        app.InitializeComponent();
-        app.DispatcherUnhandledException += (_, e) => Console.Error.WriteLine(e.Exception);
-        if (args.Length > 0 && args[0] == "preview")
-        {
-            app.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            app.Run(new MainWindow(data));
-            return;
-        }
         try
         {
+            var data = args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), $"emi-journey-{Guid.NewGuid():N}");
+            app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.InitializeComponent();
+            if (args.Length > 0 && args[0] == "preview")
+            {
+                app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+                return app.Run(new MainWindow(data));
+            }
             if (args.Length == 0 || args[0] == "first") FirstPayment(data);
             if (args.Length == 0 || args[0] == "return") Reopen(data);
             if (args.Length == 0 || args[0] == "login") LoginFlow();
+            if (args.Length == 0 || args[0] == "pages") Pagination();
             Console.WriteLine("WPF journey passed.");
+            return 0;
         }
-        finally { app.Shutdown(); }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(error);
+            return 1;
+        }
+        finally
+        {
+            if (app is not null && !app.Dispatcher.HasShutdownStarted) app.Shutdown();
+        }
+    }
+
+    private static void Pagination()
+    {
+        var data = Path.Combine(Path.GetTempPath(), $"emi-pages-{Guid.NewGuid():N}");
+        var admin = new Credentials(Username, Password);
+        var today = DataStore.BusinessDate;
+        using (var store = new DataStore(data))
+        {
+            store.Initialize(admin, Business);
+            store.Login(admin);
+            for (int number = 1; number <= 52; number++)
+            {
+                store.AddCustomer($"Customer {number:00}", $"90000{number:00000}", "Ahmedabad");
+                store.OpenFinance(number, $"AC-{number:00}", number == 1 ? 500_000 : 50_000, 10_000, today.AddDays(-2), today.AddDays(-2));
+                store.PostPayment(number, 100, "Cash", today);
+            }
+        }
+
+        var window = Open(data);
+        try
+        {
+            Set(window, "Username", Username);
+            Field<PasswordBox>(window, "Password").Password = Password;
+            Click(window, "Sign in");
+            CheckPageCount(window, 52);
+            SortBy(window, "Account number");
+            SortBy(window, "Account number");
+            Assert(((CollectionAccount)Grid(window).Items[0]).Reference == "AC-52", "Daily Collection sorting should include all pages.");
+            Click(window, "Next page");
+            Set(window, "Search by customer name, mobile number, or account number", "AC-52");
+            Assert(Grid(window).Items.Count == 1 && ((CollectionAccount)Grid(window).Items[0]).Reference == "AC-52",
+                "Daily Collection search should look across pages.");
+
+            Click(window, "Customers");
+            CheckPageCount(window, 52);
+            Click(window, "Next page");
+            Assert((string)((DataRowView)Grid(window).Items[0])["Customer"] == "Customer 26", "The second page skipped the wrong rows.");
+            Click(window, "Next page");
+            Assert(Grid(window).Items.Count == 2 && !HasButton(window, "Next page").IsEnabled, "The final page should hold two rows.");
+            Click(window, "Previous page");
+            Assert(Grid(window).Items.Count == 25 && HasButton(window, "Next page").IsEnabled, "Previous page should restore the full middle page.");
+
+            SortBy(window, "ID");
+            Assert((string)((DataRowView)Grid(window).Items[0])["ID"] == "1", "Numeric sorting should start on the first page.");
+            SortBy(window, "ID");
+            Assert((string)((DataRowView)Grid(window).Items[0])["ID"] == "52", "Descending sorting should include all pages.");
+            Click(window, "Next page");
+            Assert((string)((DataRowView)Grid(window).Items[0])["ID"] == "27", "Pagination should preserve sorting.");
+
+            Set(window, "Search this list", "9000000001");
+            Assert(Grid(window).Items.Count == 1 && (string)((DataRowView)Grid(window).Items[0])["Customer"] == "Customer 01",
+                "Customer search should find matches across all pages.");
+            Set(window, "Search this list", "");
+            HasText(window, "Page 1 of 3 · 52 rows");
+            Field<ComboBox>(window, "Rows per page").SelectedItem = 50;
+            Assert(Grid(window).Items.Count == 50, "Changing the page size should show 50 rows.");
+            Field<ComboBox>(window, "Rows per page").SelectedItem = 100;
+            Assert(Grid(window).Items.Count == 52 && !HasButton(window, "Next page").IsEnabled, "The 100-row option should fit the whole list.");
+
+            foreach (var module in new[] { "Overdue", "Finance accounts", "Payment history" })
+            {
+                Click(window, module);
+                CheckPageCount(window, 52);
+            }
+            Click(window, "Finance accounts");
+            Grid(window).SelectedIndex = 0;
+            InNextDialog("EMI schedule · AC-01", dialog =>
+            {
+                HasText(dialog, "Page 1 of 2 · 50 rows");
+                Click(dialog, "Next page");
+                HasText(dialog, "Page 2 of 2 · 50 rows");
+                dialog.Close();
+            });
+            Click(window, "EMI schedule");
+            CheckModal();
+            foreach (var module in new[] { "All Customer Report", "Administration" })
+            {
+                Click(window, module);
+                Assert(Grid(window).Items.Count == 25 && HasButton(window, "Next page").IsEnabled, $"{module} should have a paginated list.");
+            }
+        }
+        finally { window.Close(); }
+        Console.WriteLine("Pagination passed across daily collections, customers, overdue accounts, finance accounts, payments, reports and administration.");
+
+        static void CheckPageCount(Window window, int count)
+        {
+            Assert(Grid(window).Items.Count == 25 && !HasButton(window, "Previous page").IsEnabled &&
+                HasButton(window, "Next page") is { IsEnabled: true, IsVisible: true },
+                "Expected a first page of 25 rows.");
+            HasText(window, $"Page 1 of 3 · {count} rows");
+        }
+
+        static void SortBy(Window window, string heading)
+        {
+            var header = Elements<DataGridColumnHeader>(Grid(window)).Single(item => Equals(item.Content, heading));
+            // Invoke the header's click behavior without moving the user's mouse.
+            typeof(DataGridColumnHeader).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(header, null);
+        }
     }
 
     private static void LoginFlow()
@@ -81,6 +189,23 @@ internal static class Program
             SignIn(window, admin);
             HasButton(window, "Administration");
             HasButton(window, "All Customer Report");
+            Click(window, "Backup & Restore");
+            HasButton(window, "Restore from Google Drive");
+            HasButton(window, "Restore Backup");
+            CheckFieldActionsHidden(window);
+            if (Elements<Button>(window).Any(button => Equals(button.Content, "Upload backup in browser")))
+            {
+                HasText(window, "Browser upload");
+                HasButton(window, "Open local backups");
+                Assert(!Elements<TextBlock>(window).Any(block => block.Text == "Last successful online backup"),
+                    "Browser mode should let Drive confirm its own uploads.");
+            }
+            Click(window, "Profile Settings");
+            HasButton(window, "Save preferences");
+            HasButton(window, "Change password");
+            CheckFieldActionsHidden(window);
+            Click(window, "Administration");
+            HasButton(window, "Custom field settings");
             Click(window, "Sign out");
             Assert(Field<TextBox>(window, "Username").Text.Length == 0 && Field<PasswordBox>(window, "Password").Password.Length == 0,
                 "Signing out left the previous credentials on the form.");
@@ -88,6 +213,9 @@ internal static class Program
             Assert(!Elements<Button>(window).Any(button => button.Content is "Administration" or "All Customer Report"),
                 "A collector could see administrator navigation.");
             HasButton(window, "Finance accounts");
+            Click(window, "Profile Settings");
+            HasButton(window, "Save preferences");
+            CheckFieldActionsHidden(window);
         }
         finally { window.Close(); }
 
@@ -108,6 +236,14 @@ internal static class Program
             Click(login, "Sign in");
             HasText(login, "Daily Collection");
         }
+
+        static void CheckFieldActionsHidden(Window window)
+        {
+            Refresh(window);
+            Assert(!Elements<Button>(window).Any(button =>
+                button.Content is "Configure fields" or "Custom fields" or "Custom field settings" or "Add custom field"),
+                "Backup & Restore and Profile Settings should open without custom-field controls.");
+        }
     }
 
     private static void FirstPayment(string data)
@@ -126,11 +262,19 @@ internal static class Program
             Set(window, "Administrator username", Username);
             Field<PasswordBox>(window, "Password (10–256 characters)").Password = Password;
             Field<PasswordBox>(window, "Confirm password").Password = Password;
-            Click(window, "Continue");
-            Set(window, "Customer name", Customer);
-            Set(window, "Mobile number", Mobile);
-            Set(window, "Address", "Ahmedabad");
+            Assert(!Elements<TextBox>(window).Any(box => box.Text == Customer), "Setup must not ask for a customer.");
             Click(window, "Finish Setup");
+            HasText(window, "Customers");
+            InNextDialog("Add customer", dialog =>
+            {
+                Set(dialog, "Customer name", Customer);
+                Set(dialog, "Mobile number", Mobile);
+                Set(dialog, "Address", "Ahmedabad");
+                Click(dialog, "Save customer");
+            });
+            Click(window, "Add customer");
+            CheckModal();
+            Click(window, "Daily Collection");
             HasText(window, "Daily Collection");
             HasText(window, Business);
 

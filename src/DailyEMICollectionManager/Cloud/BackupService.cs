@@ -18,7 +18,7 @@ internal sealed record DriveSession(GoogleToken Token, IBackupCloud Cloud);
 internal sealed record ConnectResult(string Email, string? NewRecoveryKey);
 
 internal sealed record BackupStatus(bool Configured, bool Connected, string Email, bool ReconnectNeeded, bool HasKey, bool Enabled, string Time,
-    int Retention, DateTimeOffset? LastSuccess, long LastSuccessSize, DateTimeOffset? Next, string LastResult, string LastError, int Pending,
+    DateTimeOffset? LastSuccess, long LastSuccessSize, DateTimeOffset? Next, string LastResult, string LastError, int Pending,
     bool Running, bool Stale);
 
 /// <summary>
@@ -28,7 +28,7 @@ internal sealed record BackupStatus(bool Configured, bool Connected, string Emai
 /// </summary>
 internal sealed class BackupService : IDisposable
 {
-    public const string RootFolder = "Daily EMI Collection Manager Backups";
+    public const string RootFolder = "Daily EMI Collector Manager Backup";
     public const string Extension = ".demibak";
     internal static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
 
@@ -74,6 +74,7 @@ internal sealed class BackupService : IDisposable
     internal CloudStore Store => store;
     public bool Configured => auth is not null;
     public bool Connected => secrets.LoadToken() is not null;
+    public string LocalBackupFolder => outbox;
 
     // ---- Status ----------------------------------------------------------------------------------------------
 
@@ -81,7 +82,6 @@ internal sealed class BackupService : IDisposable
     public bool AutoSyncEnabled => store.Get("auto_sync") == "1";
     public bool NetworkAvailable => online();
     public string ScheduleTime => TimeOnly.TryParseExact(store.Get("time"), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t.ToString("HH:mm", CultureInfo.InvariantCulture) : "22:00";
-    public int Retention => int.TryParse(store.Get("retention"), out var days) && days is >= 1 and <= 365 ? days : 30;
 
     public BackupStatus Status()
     {
@@ -94,23 +94,21 @@ internal sealed class BackupService : IDisposable
         bool stale = connected && (last?.UploadedAt is { } at ? now - at > TimeSpan.FromHours(24) : connectedAt is { } since && now - since > TimeSpan.FromHours(24));
         string result = latest is null ? "None" : latest.UploadStatus;
         return new BackupStatus(Configured, connected, token?.Email ?? "", connected && store.Get("reconnect") == "1", secrets.LoadKey() is not null,
-            Enabled, ScheduleTime, Retention, last?.UploadedAt, last?.Size ?? 0, connected && Enabled ? NextScheduled(now) : null,
+            Enabled, ScheduleTime, last?.UploadedAt, last?.Size ?? 0, connected && Enabled ? NextScheduled(now) : null,
             result, latest is { UploadStatus: "Pending" or "Failed" } ? latest.Error : "", store.Pending().Count, operation.CurrentCount == 0, stale);
     }
 
-    public IReadOnlyList<BackupRow> History(int limit = 500) => store.Backups(limit);
+    public IReadOnlyList<BackupRow> History() => store.Backups();
     public IReadOnlyList<ActivityRow> Activity(int limit = 500) => store.Activity(limit);
 
-    public void Configure(bool enabled, string time, int retention, bool? autoSync = null)
+    public void Configure(bool enabled, string time, bool? autoSync = null)
     {
         if (!TimeOnly.TryParseExact(time.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
             throw new InvalidOperationException("Enter the time as HH:MM, for example 22:00.");
-        if (retention is < 1 or > 365) throw new InvalidOperationException("Keep between 1 and 365 daily backups.");
         store.Set("enabled", enabled ? "1" : "0");
         store.Set("time", parsed.ToString("HH:mm", CultureInfo.InvariantCulture));
-        store.Set("retention", retention.ToString(CultureInfo.InvariantCulture));
         if (autoSync is bool enabledOnChange) store.Set("auto_sync", enabledOnChange ? "1" : "0");
-        store.Log(clock(), "Backup settings changed", $"{(enabled ? "On" : "Off")}, {parsed:HH\\:mm} India time, keep {retention} daily backups");
+        store.Log(clock(), "Backup settings changed", $"{(enabled ? "On" : "Off")}, {parsed:HH\\:mm} India time");
         Changed?.Invoke();
     }
 
@@ -147,6 +145,13 @@ internal sealed class BackupService : IDisposable
     {
         var token = secrets.LoadToken();
         return token is null || auth is null ? null : new DriveSession(token, cloudFactory(token));
+    }
+
+    public async Task<string> GetBackupFolderIdAsync(CancellationToken cancellation = default)
+    {
+        using var lease = Exclusive();
+        var session = ConnectedSession() ?? throw new InvalidOperationException("Connect Google Drive first.");
+        return await session.Cloud.EnsureRootFolderAsync(RootFolder, cancellation);
     }
 
     public async Task<ConnectResult> ConnectAsync(Func<Uri, Task> openBrowser, CancellationToken cancellation)
@@ -251,25 +256,34 @@ internal sealed class BackupService : IDisposable
     public Task<BackupOutcome> BackupNowAsync(BackupKind kind = BackupKind.Manual, CancellationToken cancellation = default) =>
         Task.Run(() => RunBackupAsync(kind, cancellation), CancellationToken.None);
 
-    public async Task ExportEncryptedBackupAsync(string destination, CancellationToken cancellation = default)
+    public async Task<string> PrepareBrowserBackupAsync(CancellationToken cancellation = default)
     {
         if (!operation.Wait(0)) throw new BackupBusyException();
         var plain = Path.Combine(work, Guid.NewGuid().ToString("N") + ".sqlite");
+        var now = clock();
+        var date = TimeZoneInfo.ConvertTime(now, Zone);
+        var suffix = Guid.NewGuid().ToString("N")[..12];
+        var name = FormattableString.Invariant($"daily-emi-{date:yyyyMMdd-HHmmss}-{suffix}{Extension}");
+        var destination = Path.Combine(outbox, name);
         var staged = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             var key = secrets.LoadKey() ?? throw new RecoveryKeyRequiredException();
-            await SnapshotAsync(plain, cancellation);
+            await SnapshotAsync(plain, cancellation).ConfigureAwait(false);
             BackupCrypto.Encrypt(plain, staged, key);
             BackupCrypto.Verify(staged, key);
+            cancellation.ThrowIfCancellationRequested();
             File.Move(staged, destination);
-            store.Log(clock(), "Encrypted backup exported", Path.GetFileName(destination));
+            store.RecordBrowserBackup(now, name, destination, new FileInfo(destination).Length);
+            store.Log(clock(), "Encrypted backup exported", name);
+            return destination;
         }
         finally
         {
             TryDelete(plain);
             TryDelete(staged);
             operation.Release();
+            Changed?.Invoke();
         }
     }
 
@@ -341,20 +355,19 @@ internal sealed class BackupService : IDisposable
         if (!operation.Wait(0)) return new BackupOutcome(false, "Busy");
         try
         {
-            var pending = store.Pending();
-            if (pending.Count == 0) return new BackupOutcome(true, "Nothing");
-            foreach (var older in pending.Skip(1))
+            var outcome = new BackupOutcome(true, "Nothing");
+            foreach (var row in store.Pending())
             {
-                store.SetUpload(older.Id, "Superseded", "A newer backup replaced this one.");
-                RemoveLocal(older);
+                cancellation.ThrowIfCancellationRequested();
+                if (!File.Exists(row.LocalPath))
+                {
+                    store.SetUpload(row.Id, "Failed", "The saved backup file is missing.");
+                    outcome = new BackupOutcome(false, "Failed", "The saved backup file is missing.");
+                    continue;
+                }
+                outcome = await UploadAsync(row, token, cancellation);
+                if (!outcome.Ok) break;
             }
-            var newest = pending[0];
-            if (!File.Exists(newest.LocalPath))
-            {
-                store.SetUpload(newest.Id, "Failed", "The saved backup file is missing.");
-                return Finish(new BackupOutcome(false, "Failed", "The saved backup file is missing."), BackupKind.Scheduled, "The saved backup file is missing.");
-            }
-            var outcome = await UploadAsync(newest, token, cancellation);
             return Finish(outcome, BackupKind.Scheduled, outcome.Message);
         }
         finally { operation.Release(); }
@@ -366,8 +379,6 @@ internal sealed class BackupService : IDisposable
         try
         {
             var meta = JsonSerializer.Deserialize<Dictionary<string, string>>(row.Meta) ?? [];
-            var at = DateTimeOffset.ParseExact(meta.GetValueOrDefault("at", now.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture)),
-                "yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
             var properties = new Dictionary<string, string>
             {
                 [DriveClient.Marker] = DriveClient.MarkerValue, ["biz"] = meta.GetValueOrDefault("biz", ""), ["bname"] = FitBytes(row.Business, 100),
@@ -378,18 +389,10 @@ internal sealed class BackupService : IDisposable
             store.SetUpload(row.Id, "Uploading", attempt: true);
             Changed?.Invoke();
             var cloud = cloudFactory(token);
-            var folderId = await cloud.EnsurePathAsync([RootFolder, FolderName(row.Business), TimeZoneInfo.ConvertTime(at, Zone).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)], cancellation);
+            var folderId = await cloud.EnsureRootFolderAsync(RootFolder, cancellation);
             var file = await cloud.UploadAsync(folderId, row.FileName, row.LocalPath, properties, cancellation);
             store.SetUpload(row.Id, "Uploaded", "", file.Id, clock());
             store.Log(clock(), "Backup uploaded", $"{row.FileName} ({row.Size.ToString("N0", CultureInfo.InvariantCulture)} bytes)");
-            try { await PruneAsync(cloud, properties["biz"], file.Id, cancellation); }
-            catch (CloudException error) { store.Log(clock(), "Old backups were not cleaned up", error.Message, ok: false); }
-            foreach (var older in store.Pending().Where(r => r.Id < row.Id))
-            {
-                store.SetUpload(older.Id, "Superseded", "A newer backup replaced this one.");
-                RemoveLocal(older);
-            }
-            foreach (var other in store.WithLocalFiles().Where(r => r.Id != row.Id && r.UploadStatus is "Uploaded" or "Superseded")) RemoveLocal(other);
             nextRetry = DateTimeOffset.MinValue;
             return new BackupOutcome(true, "Uploaded", row.FileName);
         }
@@ -434,30 +437,8 @@ internal sealed class BackupService : IDisposable
         }
     }
 
-    /// <summary>
-    /// Keeps the newest backup of each of the last N days and deletes the rest. It only runs after a new upload succeeded,
-    /// and it always keeps the backup that was just uploaded, so the latest good backup is never removed.
-    /// </summary>
-    private async Task PruneAsync(IBackupCloud cloud, string business, string keepId, CancellationToken cancellation)
-    {
-        var files = (await cloud.ListBackupsAsync(cancellation)).Where(f => f.Property("biz") == business).ToList();
-        var keep = new HashSet<string> { keepId };
-        foreach (var day in files.GroupBy(DayOf).OrderByDescending(g => g.Key).Take(Retention))
-            keep.Add(day.OrderByDescending(Taken).First().Id);
-        var parents = new HashSet<string>();
-        foreach (var file in files.Where(f => !keep.Contains(f.Id)))
-        {
-            await cloud.DeleteAsync(file.Id, cancellation);
-            if (file.Parent is not null) parents.Add(file.Parent);
-            store.Log(clock(), "Old backup removed", file.Name);
-        }
-        foreach (var parent in parents) await cloud.DeleteFolderIfEmptyAsync(parent, cancellation);
-    }
-
     private static DateTimeOffset Taken(DriveFile file) =>
         DateTimeOffset.TryParseExact(file.Property("at"), "yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : file.Created;
-
-    private static string DayOf(DriveFile file) => TimeZoneInfo.ConvertTime(Taken(file), Zone).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private string lastNoticeCode = "";
 
@@ -496,12 +477,6 @@ internal sealed class BackupService : IDisposable
         var id = (string?)db.Scalar("SELECT value FROM settings WHERE key='BusinessId'")
             ?? "n" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name)))[..16].ToLowerInvariant();
         return (name, id, (long)db.Scalar("PRAGMA user_version")!);
-    }
-
-    private void RemoveLocal(BackupRow row)
-    {
-        if (row.LocalPath.Length > 0) TryDelete(row.LocalPath);
-        store.SetLocalGone(row.Id);
     }
 
     // ---- Restoring and downloading -----------------------------------------------------------------------------
@@ -642,12 +617,6 @@ internal sealed class BackupService : IDisposable
         foreach (var character in name.Trim()) text.Append(char.IsLetterOrDigit(character) ? character : '-');
         var slug = string.Join('-', text.ToString().Split('-', StringSplitOptions.RemoveEmptyEntries));
         return slug.Length == 0 ? "business" : slug[..Math.Min(60, slug.Length)];
-    }
-
-    internal static string FolderName(string name)
-    {
-        var clean = new string(name.Where(c => !char.IsControl(c) && c != '/' && c != '\\').ToArray()).Trim();
-        return clean.Length == 0 ? "Business" : clean[..Math.Min(100, clean.Length)];
     }
 
     private static string FitBytes(string text, int limit)

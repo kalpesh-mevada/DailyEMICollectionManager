@@ -109,7 +109,8 @@ public partial class MainWindow
                 throw new InvalidOperationException("Select a row first.");
             EditModuleFields("Daily Collection", $"{DataStore.RecordKey(selected.Id)}:{DataStore.Iso(date)}");
         }));
-        panel.Children.Add(grid);
+        var results = new ListCollectionView(accounts);
+        panel.Children.Add(Paginate(grid, results));
         search.TextChanged += (_, _) => Filter();
         filter.SelectionChanged += (_, _) => Filter();
         Filter();
@@ -123,17 +124,16 @@ public partial class MainWindow
             collectionSearch = search.Text;
             collectionFilter = filter.SelectedIndex;
             var query = collectionSearch.Trim();
-            var matches = accounts.Where(a => (query.Length == 0 || a.Matches(query)) && (collectionFilter switch
+            results.Filter = row => row is CollectionAccount a && (query.Length == 0 || a.Matches(query)) && (collectionFilter switch
             {
                 0 => a.AmountDue > 0,
                 1 => a.Overdue > 0,
                 2 => a.Collected > 0,
                 _ => true
-            })).ToList();
-            grid.ItemsSource = matches;
+            });
             empty.Text = T(query.Length > 0 ? "No matching accounts. Try another name or number." :
                 "No accounts match this filter. Choose All accounts to find an account for an advance payment.");
-            empty.Visibility = matches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            empty.Visibility = results.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 
@@ -148,7 +148,7 @@ public partial class MainWindow
         {
             long id = SelectedId(grid!);
             var form = Form(Format("Overdue accounts · {0}", Selected(grid!, "Customer")), 690);
-            form.Body.Children.Add(Table(Store.OverdueDetails(id, Today), ["Account", "Due date", "Overdue amount"], [2], 410));
+            form.Body.Children.Add(Table(Store.OverdueDetails(id, Today), ["Account", "Due date", "Overdue amount"], [2], 410).View);
             form.Window.ShowDialog();
         }, true), Button("Custom fields", () => EditModuleFields("Overdue", DataStore.RecordKey(SelectedId(grid!)))));
         grid = PlaceGrid(panel, dashboard.Customers.Select(c => new object?[] { c.Id, c.Customer, c.Mobile, c.Amount,
@@ -188,7 +188,7 @@ public partial class MainWindow
                 $"{DataStore.Iso(from)}:{DataStore.Iso(through)}:{statuses[reportFilter]}")));
         var tabs = new TabControl();
         foreach (var part in report)
-            tabs.Items.Add(new TabItem { Header = T(part.Name), Content = WithSearch(Table(part.Rows, part.Headers, part.MoneyColumns)) });
+            tabs.Items.Add(new TabItem { Header = T(part.Name), Content = Table(part.Rows, part.Headers, part.MoneyColumns, search: true).View });
         panel.Children.Add(tabs);
     }
 

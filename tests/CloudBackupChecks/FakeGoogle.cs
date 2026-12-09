@@ -180,7 +180,11 @@ sealed class FakeGoogle : HttpMessageHandler
             items = items.Where(n => n.Name == wanted);
         }
         var parent = Regex.Match(q, @"'((?:[^'\\]|\\.)*)' in parents");
-        if (parent.Success) items = items.Where(n => n.Parent == Regex.Replace(parent.Groups[1].Value, @"\\(.)", "$1"));
+        if (parent.Success)
+        {
+            var wanted = Regex.Replace(parent.Groups[1].Value, @"\\(.)", "$1");
+            items = items.Where(n => n.Parent == (wanted == "root" ? null : wanted));
+        }
         if (q.Contains("appProperties has", StringComparison.Ordinal))
             items = items.Where(n => n.Props.GetValueOrDefault("demi") == "backup");
         return items.ToList();

@@ -38,8 +38,14 @@ async Task BrowserBackup()
     source.Seed();
     Assert(!source.Cloud.Configured, "Browser backup must run without an OAuth client.");
     var key = source.Cloud.CreateRecoveryKey();
-    var file = Path.Combine(root, "browser.demibak");
-    await source.Cloud.ExportEncryptedBackupAsync(file);
+    var file = await source.Cloud.PrepareBrowserBackupAsync();
+    var secondFile = await source.Cloud.PrepareBrowserBackupAsync();
+    Assert(Path.GetDirectoryName(file) == source.Cloud.LocalBackupFolder && file != secondFile &&
+        File.Exists(file) && File.Exists(secondFile), "Browser backups should be saved to unique files without a file picker.");
+    Assert(source.Cloud.History().Count == 2 &&
+        source.Cloud.History().All(row => row is { Kind: "Browser", LocalStatus: "Verified", UploadStatus: "Browser" }) &&
+        source.Cloud.Status() is { LastSuccess: null, Pending: 0 } && google.Requests.Count == 0,
+        "Browser history should distinguish a local backup from a confirmed Drive upload.");
     using var target = new Pc(root, "browser-restore", google, At(2026, 12, 9, 20, 0, 0), configured: false);
     using var prepared = target.Cloud.PrepareRestoreFromFile(file, key);
     target.Store.Restore(prepared.DatabasePath, admin);
@@ -103,12 +109,18 @@ async Task ConnectAndDailyBackup()
     var status = pc.Cloud.Status();
     Assert(status is { Connected: true, HasKey: true, ReconnectNeeded: false } && status.Email == "owner@example.test", "Connection status is wrong.");
     Assert(await pc.Cloud.ConnectAsync(google.OpenBrowser, default) is { NewRecoveryKey: null }, "Reconnecting must keep the existing recovery key.");
+    google.Nodes.Add("other", new FakeGoogle.Node { Id = "other", Name = "Other files", IsFolder = true });
+    google.Nodes.Add("nested", new FakeGoogle.Node { Id = "nested", Name = "Daily EMI Collector Manager Backup", IsFolder = true, Parent = "other" });
 
     // First backup right after connecting, like the Sync Now button.
     var first = await pc.Cloud.BackupNowAsync();
     Assert(first is { Ok: true, Code: "Uploaded" }, "Sync Now failed: " + first);
     Assert(notices.Any(n => n is { Code: "Uploaded", Success: true }), "No success notice after the backup.");
     Assert(google.Files.Count() == 1, "Expected one uploaded backup.");
+    var firstFile = google.Files.Single();
+    Assert(PathOf(google, firstFile) == "Daily EMI Collector Manager Backup" &&
+        await pc.Cloud.GetBackupFolderIdAsync() == firstFile.Parent,
+        "Sync Now and Open Google backup folder must use the same folder in My Drive.");
 
     // Daily schedule at 22:00 India time.
     pc.Now = At(2026, 12, 9, 21, 59, 59);
@@ -117,14 +129,15 @@ async Task ConnectAndDailyBackup()
     Assert(pc.Cloud.Status().Next == At(2026, 12, 9, 22, 0, 0), "Next scheduled time is wrong.");
     pc.Now = At(2026, 12, 9, 22, 0, 5);
     await pc.Cloud.TickAsync();
-    var file = google.Files.Single();
+    var file = google.Files.MaxBy(item => item.Props["at"])!;
     Assert(file.Props["biz"] == pc.Store.EnsureBusinessId() && file.Props["bname"] == "Shree Test Finance", "Backup properties are wrong.");
     Assert(Regex.IsMatch(file.Name, @"^Shree-Test-Finance_20261209_220005_[0-9a-f]{6}\.demibak$"), "Backup file name is wrong: " + file.Name);
-    Assert(PathOf(google, file) == $"Daily EMI Collection Manager Backups/Shree Test Finance/2026-12-09", "Drive folders are wrong: " + PathOf(google, file));
+    Assert(file.Parent == firstFile.Parent && PathOf(google, file) == "Daily EMI Collector Manager Backup",
+        "Scheduled backups should use the same folder as Sync Now.");
     Assert(!Encoding.Latin1.GetString(file.Content).Contains("SQLite format 3") && !Encoding.UTF8.GetString(file.Content).Contains("Asha"), "The uploaded file is not encrypted.");
     Assert(pc.Cloud.Status() is { LastResult: "Uploaded", Stale: false, Pending: 0 } s && s.LastSuccess == pc.Now && s.LastSuccessSize == file.Content.Length, "Status after the daily backup is wrong.");
     await pc.Cloud.TickAsync();
-    Assert(google.Files.Count() == 1, "The same schedule slot ran twice.");
+    Assert(google.Files.Count() == 2, "The same schedule slot ran twice or replaced the manual backup.");
 
     // The uploaded copy decrypts to the live database.
     var key = BackupCrypto.TryParseKey(pc.Cloud.RecoveryKeyText(), out var k) ? k : throw new Exception("No key.");
@@ -193,7 +206,7 @@ async Task AutoSyncChanges()
     using var pc = new Pc(root, "pc-auto-sync", google, At(2026, 12, 9, 12, 0, 0));
     pc.Seed();
     await pc.Cloud.ConnectAsync(google.OpenBrowser, default);
-    pc.Cloud.Configure(false, "22:00", 30, autoSync: true);
+    pc.Cloud.Configure(false, "22:00", autoSync: true);
     Assert((await pc.Cloud.BackupNowAsync()).Ok, "Manual sync failed.");
 
     int Uploaded() => pc.Cloud.History().Count(row => row.UploadStatus == "Uploaded");
@@ -218,7 +231,7 @@ async Task AutoSyncChanges()
     Assert(pc.Cloud.History().Count(row => row.Kind == "Automatic" && row.UploadStatus == "Uploaded") == 2,
         "The sync uploads should appear in backup history.");
 
-    pc.Cloud.Configure(false, "22:00", 30, autoSync: false);
+    pc.Cloud.Configure(false, "22:00", autoSync: false);
     pc.Store.AddCustomer("Added with sync off", "98250 00011", "Anand");
     pc.Now = pc.Now.AddMinutes(1);
     await pc.Cloud.TickAsync();
@@ -294,37 +307,35 @@ async Task Retention()
     using var pc = new Pc(root, "pc-retention", google, At(2026, 11, 1, 9, 0, 0));
     pc.Seed();
     await pc.Cloud.ConnectAsync(google.OpenBrowser, default);
+    // Upgraded installations may still have a saved daily limit from a previous release.
+    pc.Cloud.Store.Set("retention", "1");
     Assert((await pc.Cloud.BackupNowAsync()).Ok, "First backup failed.");
+    var first = pc.Cloud.History().Single();
     Assert((await pc.Cloud.BackupNowAsync()).Ok, "Second backup failed.");
-    Assert(google.Files.Count() == 1, "Two backups on one day should keep only the newest of that day.");
+    Assert(google.Files.Count() == 2, "A second same-day backup removed the first from Drive.");
     for (int day = 0; day < 33; day++)
     {
         pc.Now = At(2026, 11, 1, 22, 0, 5).AddDays(day);
         await pc.Cloud.TickAsync();
     }
-    Assert(google.Files.Count() == 30, $"Expected the last 30 daily backups, found {google.Files.Count()}.");
-    var days = google.Files.Select(f => f.Props["at"][..8]).OrderBy(x => x).ToList();
-    Assert(days.Last() == At(2026, 11, 1, 22, 0, 5).AddDays(32).UtcDateTime.ToString("yyyyMMdd") && days.Distinct().Count() == 30, "The newest backup is missing or days are duplicated.");
-    Assert(google.Folders.Count(f => f.Parent is not null && Regex.IsMatch(f.Name, @"^\d{4}-\d{2}-\d{2}$")) == 30, "Empty day folders were not removed.");
-    var newest = google.Files.OrderByDescending(f => f.Props["at"]).First();
+    Assert(google.Files.Count() == 35 && google.Files.Any(file => file.Id == first.DriveFileId),
+        "Drive should retain every same-day and scheduled backup, including the oldest.");
+    Assert(pc.Cloud.History().All(row => row.LocalStatus == "Verified" && File.Exists(row.LocalPath)),
+        "One or more verified local copies were removed.");
 
-    // A failed upload must never remove anything.
-    google.Offline = true;
-    pc.Now = pc.Now.AddDays(1);
-    await pc.Cloud.TickAsync();
-    Assert(google.Files.Count() == 30 && google.Nodes.ContainsKey(newest.Id), "A failed upload deleted a good backup.");
-    google.Offline = false;
+    pc.Online = false;
+    Assert(!(await pc.Cloud.BackupNowAsync()).Ok && !(await pc.Cloud.BackupNowAsync()).Ok,
+        "Offline backups should wait for upload.");
+    Assert(pc.Cloud.Status().Pending == 2 && google.Files.Count() == 35, "Both offline backups should be pending.");
+    pc.Online = true;
     pc.Cloud.NetworkRestored();
-    pc.Now = pc.Now.AddMinutes(5);
     await pc.Cloud.TickAsync();
-    Assert(google.Files.Count() == 30 && google.Nodes.ContainsKey(newest.Id), "The retry changed the number of kept backups unexpectedly.");
-
-    pc.Cloud.Configure(true, "21:30", 5);
-    pc.Now = At(2026, 12, 6, 22, 0, 0);
-    await pc.Cloud.TickAsync();
-    Assert(google.Files.Count() == 5, $"Keeping 5 days should leave 5 backups, found {google.Files.Count()}.");
-    Assert(google.Files.Any(f => f.Props["at"] == google.Files.Max(x => x.Props["at"])), "The newest backup is gone.");
-    Console.WriteLine("Retention keeps the last N daily backups, never prunes after a failed upload, and removes empty day folders.");
+    Assert(pc.Cloud.Status().Pending == 0 && google.Files.Count() == 37, "Reconnecting should upload both pending backups.");
+    Assert(Directory.EnumerateFiles(pc.Cloud.LocalBackupFolder, "*.demibak").Count() == 37, "All local copies should still exist.");
+    Assert(google.Requests.All(request => !request.StartsWith("DELETE ", StringComparison.Ordinal)), "Sync issued a Drive delete request.");
+    using var restored = pc.Cloud.PrepareRestoreFromFile(first.LocalPath, null);
+    Assert(File.Exists(restored.DatabasePath), "The oldest retained local copy should still open for restore.");
+    Console.WriteLine("Every verified backup is retained on disk and Drive, even after 30 days and an offline backlog.");
 }
 
 async Task ExpiredAndRevokedSignIn()
@@ -371,6 +382,8 @@ async Task RestoreOnAnotherPc()
         businessId = original.Store.EnsureBusinessId();
         recovery = (await original.Cloud.ConnectAsync(google.OpenBrowser, default)).NewRecoveryKey!;
         Assert((await original.Cloud.BackupNowAsync()).Ok, "The source backup failed.");
+        // Simulate backups created with the previous release's destination.
+        google.Files.Single().Parent = await original.Cloud.ConnectedSession()!.Cloud.EnsureRootFolderAsync("Daily EMI Collection Manager Backups", default);
         expectedBalances = original.Store.AccountBalances().Select(Join).ToArray();
         expectedUsers = original.Store.Read("SELECT username,role,salt,hash FROM users ORDER BY id").Select(Join).ToArray();
         expectedReceipts = original.Store.Read("SELECT payment_id,content,currency_code FROM receipts ORDER BY payment_id").Select(Join).ToArray();
@@ -415,12 +428,13 @@ async Task RestoreOnAnotherPc()
     Assert(other.Store.EnsureBusinessId() == businessId, "The business identity changed during the restore.");
     Assert(other.Cloud.Status() is { Connected: true, HasKey: true } && other.Cloud.RecoveryKeyText() == recovery, "The restored PC did not keep the Google account and key.");
 
-    // The new PC carries on backing up into the same Drive folders.
+    // The new PC uses the new destination while the older backup remains available.
     other.Store.Login(admin);
     Assert((await other.Cloud.BackupNowAsync()).Ok, "The restored PC could not back up.");
-    Assert(google.Files.Count() == 2 && google.Files.Select(f => f.Props["biz"]).Distinct().Single() == businessId
-        && google.Files.Select(f => PathOf(google, f)[..^11]).Distinct().Count() == 1,
-        "The restored PC did not continue in the same business folder.");
+    Assert(google.Files.Count() == 2 && google.Files.Select(f => f.Props["biz"]).Distinct().Single() == businessId &&
+        google.Files.Select(f => PathOf(google, f)).ToHashSet().SetEquals(["Daily EMI Collection Manager Backups", "Daily EMI Collector Manager Backup"]) &&
+        (await other.Cloud.ListAsync(session, default)).Count == 2,
+        "The new and previous backup folders should both be available to restore.");
     Console.WriteLine("A second Windows PC restored customers, accounts, payments, receipts, users, custom fields, settings and audit history with the recovery key.");
 }
 
@@ -508,10 +522,9 @@ async Task ScheduleAndWarnings()
     var google = new FakeGoogle();
     using var pc = new Pc(root, "pc-schedule", google, At(2026, 12, 9, 8, 0, 0));
     pc.Seed();
-    Assert(pc.Cloud.Status() is { Enabled: true, Time: "22:00", Retention: 30, Next: null }, "Defaults are not 22:00 and 30 days.");
+    Assert(pc.Cloud.Status() is { Enabled: true, Time: "22:00", Next: null }, "The default schedule should be 22:00.");
     foreach (var bad in new[] { "25:00", "9pm", "", "22:60" })
-        Assert(Throws(() => pc.Cloud.Configure(true, bad, 30)), $"The time '{bad}' was accepted.");
-    Assert(Throws(() => pc.Cloud.Configure(true, "22:00", 0)) && Throws(() => pc.Cloud.Configure(true, "22:00", 400)), "An invalid retention was accepted.");
+        Assert(Throws(() => pc.Cloud.Configure(true, bad)), $"The time '{bad}' was accepted.");
     await pc.Cloud.ConnectAsync(google.OpenBrowser, default);
     Assert((await pc.Cloud.BackupNowAsync()).Ok, "Backup failed.");
     var success = pc.Now;
@@ -527,7 +540,7 @@ async Task ScheduleAndWarnings()
     Assert(google.Files.Count() >= 1 && pc.Cloud.Status() is { Stale: false, LastResult: "Uploaded" } && pc.Cloud.Status().LastSuccess == pc.Now, "A missed daily backup did not catch up.");
 
     // Turning the schedule off stops automatic backups but not Sync Now.
-    pc.Cloud.Configure(false, "22:00", 30);
+    pc.Cloud.Configure(false, "22:00");
     pc.Now = At(2026, 12, 11, 23, 0, 0);
     var count = google.Files.Count();
     await pc.Cloud.TickAsync();

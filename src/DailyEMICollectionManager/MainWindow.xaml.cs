@@ -139,8 +139,8 @@ public partial class MainWindow : Window
 
     private void Onboard(SetupDetails details, int step)
     {
-        var heading = step switch { 1 => "Name your business", 2 => "Create your administrator account", _ => "Add your first customer" };
-        var panel = Landing(heading, Format("Step {0} of 3", step));
+        var heading = step == 1 ? "Name your business" : "Create your administrator account";
+        var panel = Landing(heading, Format("Step {0} of 2", step));
         Action next;
         if (step == 1)
         {
@@ -148,7 +148,7 @@ public partial class MainWindow : Window
             next = () => { details.Business = DataStore.Required(business.Text, "Business name"); Onboard(details, 2); };
             business.Focus();
         }
-        else if (step == 2)
+        else
         {
             var name = Field(panel, "Administrator username", new TextBox { Text = details.Username, MaxLength = 100 });
             var password = Field(panel, "Password (10–256 characters)", new PasswordBox { MaxLength = 256 });
@@ -158,31 +158,18 @@ public partial class MainWindow : Window
                 details.Username = DataStore.Required(name.Text, "Username");
                 ConfirmPassword(password.Password, confirm.Password);
                 DataStore.ValidatePassword(password.Password);
-                details.Password = password.Password;
-                Onboard(details, 3);
-            };
-            name.Focus();
-        }
-        else
-        {
-            var name = Field(panel, "Customer name", new TextBox { MaxLength = 150 });
-            var mobile = Field(panel, "Mobile number", new TextBox { MaxLength = 40 });
-            var address = Field(panel, "Address", new TextBox { MaxLength = 300 });
-            var notes = Field(panel, "Notes (optional)", new TextBox { MaxLength = 500 });
-            next = () =>
-            {
-                var admin = new Credentials(details.Username, details.Password);
-                Store.Initialize(admin, details.Business, new FirstCustomer(name.Text, mobile.Text, address.Text, notes.Text), language);
+                var admin = new Credentials(details.Username, password.Password);
+                Store.Initialize(admin, details.Business, null, language);
                 details.Password = "";
                 Store.Login(admin);
                 Store.SavePreferences(new ViewPreferences(language, false));
-                section = "Daily Collection";
+                section = "Customers";
                 RenderWorkspace();
             };
             name.Focus();
         }
         var actions = Actions(panel);
-        var advance = Button(step == 3 ? "Finish Setup" : "Continue", next, true);
+        var advance = Button(step == 2 ? "Finish Setup" : "Continue", next, true);
         advance.IsDefault = true;
         actions.Children.Add(advance);
         actions.Children.Add(Button("Back", () =>
@@ -192,7 +179,6 @@ public partial class MainWindow : Window
             else Onboard(details, step - 1);
         }));
     }
-
     private StackPanel Landing(string heading, string description)
     {
         Root.Children.Clear();
@@ -258,7 +244,7 @@ public partial class MainWindow : Window
         Grid.SetColumn(content, 1);
         Root.Children.Add(content);
         var heading = new DockPanel { Margin = new Thickness(0, 0, 0, 15) };
-        if (user.IsAdmin && section != "Administration")
+        if (user.IsAdmin && section is not ("Administration" or BackupSection or "Profile Settings"))
         {
             var scope = section switch { "Customers" => "Customer", "Finance accounts" => "Finance account", _ => section };
             var configure = Button("Configure fields", () => ManageFields(scope, this));
@@ -297,7 +283,7 @@ public partial class MainWindow : Window
     {
         long id = (long)Store.Read("SELECT id FROM accounts WHERE reference=?", account).Single()[0]!;
         var form = Form(Format("EMI schedule · {0}", account), 610);
-        form.Body.Children.Add(Table(Store.Schedule(id), ["Due date", "Scheduled", "Paid", "Outstanding"], [1, 2, 3], 430));
+        form.Body.Children.Add(Table(Store.Schedule(id), ["Due date", "Scheduled", "Paid", "Outstanding"], [1, 2, 3], 430).View);
         form.Window.ShowDialog();
     }
 
@@ -482,10 +468,10 @@ public partial class MainWindow : Window
             LEFT JOIN field_definitions p ON p.id=f.parent_id ORDER BY f.display_order,f.id
             """);
         var tabs = new TabControl();
-        tabs.Items.Add(new TabItem { Header = T("Audit history"), Content = WithSearch(Table(
+        tabs.Items.Add(new TabItem { Header = T("Audit history"), Content = Table(
             Store.Read("SELECT occurred_at,actor,action,detail FROM audit ORDER BY id DESC"),
-            ["Time", "User", "Action", "Details"], [])) });
-        tabs.Items.Add(new TabItem { Header = T("Custom fields"), Content = WithSearch(Table(fields, ["Field", "Form", "Type", "Depends on"], [])) });
+            ["Time", "User", "Action", "Details"], [], search: true).View });
+        tabs.Items.Add(new TabItem { Header = T("Custom fields"), Content = Table(fields, ["Field", "Form", "Type", "Depends on"], [], search: true).View });
         panel.Children.Add(tabs);
     }
 
@@ -503,10 +489,18 @@ public partial class MainWindow : Window
         MessageBox.Show(this, Format("Backup saved and checked.\n{0}", dialog.FileName), T("Backup Now"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    private void RestoreBackup()
+    private void RestoreBackup() => ChooseRestoreBackup(fromBrowser: false);
+
+    private void ChooseRestoreBackup(bool fromBrowser)
     {
         var picker = new OpenFileDialog { Title = T("Choose a business backup"),
-            Filter = T("Business backups (*.sqlite;*.db;*.demibak)|*.sqlite;*.db;*.demibak|All files|*.*") };
+            Filter = T(fromBrowser ? "Encrypted backup (*.demibak)|*.demibak" :
+                "Business backups (*.sqlite;*.db;*.demibak)|*.sqlite;*.db;*.demibak|All files|*.*") };
+        if (fromBrowser)
+        {
+            var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            if (Directory.Exists(downloads)) picker.InitialDirectory = downloads;
+        }
         if (picker.ShowDialog(this) != true) return;
         bool encrypted = picker.FileName.EndsWith(BackupService.Extension, StringComparison.OrdinalIgnoreCase);
         var form = Form("Restore Backup");
@@ -573,7 +567,7 @@ public partial class MainWindow : Window
     {
         Store.RequireAdmin();
         var form = Form("User accounts");
-        var grid = Table(Store.Read("""
+        var (grid, view) = Table(Store.Read("""
             SELECT id,username,role,CASE WHEN active=1 THEN 'Active' ELSE 'Inactive' END FROM users ORDER BY username
             """), ["ID", "Username", "Role", "Status"], [], 360);
         Actions(form.Body).Children.Add(Button("Edit user", () =>
@@ -588,7 +582,7 @@ public partial class MainWindow : Window
             if (Submit(edit, "Save", () => Store.ManageUser(id, roles[role.SelectedIndex], active.IsChecked == true, password.Password), false))
                 form.Window.DialogResult = true;
         }, owner: form.Window));
-        form.Body.Children.Add(grid);
+        form.Body.Children.Add(view);
         if (form.Window.ShowDialog() == true) ShowUsers();
     }
 
@@ -634,27 +628,20 @@ public partial class MainWindow : Window
 
     private static long SelectedId(DataGrid grid) => long.Parse(Selected(grid, "ID"), CultureInfo.InvariantCulture);
 
-    /// <summary>Puts a search box above a table. It keeps rows where every word appears in some column; sorting still works.</summary>
-    private DockPanel WithSearch(DataGrid grid)
+    private TextBox TableSearch(DataView view, IEnumerable<string> columns)
     {
         var box = new TextBox { MaxLength = 150, MinHeight = 32, MinWidth = 300, MaxWidth = 420, Padding = new Thickness(8, 5, 8, 5),
             Margin = new Thickness(0, 0, 0, 8), HorizontalAlignment = HorizontalAlignment.Left, ToolTip = T("Search this list") };
         AutomationProperties.SetName(box, T("Search this list"));
-        var host = new DockPanel();
-        DockPanel.SetDock(box, Dock.Top);
-        host.Children.Add(box);
-        host.Children.Add(grid);
         static string Literal(string word) =>
             word.Replace("'", "''").Replace("[", "[[]").Replace("*", "[*]").Replace("%", "[%]");
         box.TextChanged += (_, _) =>
         {
-            if (grid.ItemsSource is not DataView view) return;
-            var columns = view.Table!.Columns.Cast<DataColumn>().Where(column => column.DataType == typeof(string)).Select(column => column.ColumnName).ToList();
             var words = box.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             view.RowFilter = string.Join(" AND ", words.Select(word =>
                 "(" + string.Join(" OR ", columns.Select(column => $"[{column}] LIKE '%{Literal(word)}%'")) + ")"));
         };
-        return host;
+        return box;
     }
 
     private DataGrid PlaceGrid(DockPanel panel, List<object?[]> rows, string[] headings, int[] currency, string empty, bool search = true)
@@ -666,12 +653,13 @@ public partial class MainWindow : Window
             DockPanel.SetDock(message, Dock.Top);
             panel.Children.Add(message);
         }
-        var grid = Table(rows, headings, currency);
-        panel.Children.Add(search && rows.Count > 0 ? WithSearch(grid) : grid);
+        var (grid, view) = Table(rows, headings, currency, search: search && rows.Count > 0);
+        panel.Children.Add(view);
         return grid;
     }
 
-    private DataGrid Table(List<object?[]> rows, string[] headings, int[] currency, double maxHeight = double.PositiveInfinity)
+    private (DataGrid Grid, DockPanel View) Table(List<object?[]> rows, string[] headings, int[] currency,
+        double maxHeight = double.PositiveInfinity, bool search = false)
     {
         var data = new DataTable { Locale = CultureInfo.InvariantCulture };
         foreach (var heading in headings) data.Columns.Add(heading, typeof(string));
@@ -686,7 +674,7 @@ public partial class MainWindow : Window
                 if (long.TryParse(Convert.ToString(row[i], CultureInfo.InvariantCulture), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
                     added["~" + headings[i]] = number;
         }
-        var grid = new DataGrid { ItemsSource = data.DefaultView, MaxHeight = maxHeight, EnableRowVirtualization = true,
+        var grid = new DataGrid { MaxHeight = maxHeight, EnableRowVirtualization = true,
             AutoGenerateColumns = false, ColumnWidth = new DataGridLength(1, DataGridLengthUnitType.Star), MinColumnWidth = 80 };
         ConfigureGrid(grid);
         for (int i = 0; i < headings.Length; i++)
@@ -695,7 +683,8 @@ public partial class MainWindow : Window
             grid.Columns.Add(new DataGridTextColumn { Header = T(heading), Binding = new Binding($"[{heading}]"),
                 SortMemberPath = numeric.Contains(i) ? "~" + heading : heading });
         }
-        return grid;
+        return (grid, Paginate(grid, new BindingListCollectionView(data.DefaultView),
+            search ? TableSearch(data.DefaultView, headings) : null));
     }
 
     private string DisplayValue(string column, object? value)

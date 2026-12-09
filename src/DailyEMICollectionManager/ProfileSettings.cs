@@ -49,11 +49,7 @@ public partial class MainWindow
         Actions(settings).Children.Add(Button("Save preferences", () =>
             SaveProfilePreferences(new ViewPreferences(languages.SelectedIndex == 1 ? "gu" : "en",
                 appearance.SelectedIndex == 1, DateFormats[dates.SelectedIndex], time.SelectedIndex == 1)), true));
-        var actions = Actions(settings);
-        actions.Children.Add(Button("Change password", ChangePassword));
-        actions.Children.Add(Button("Custom fields", () => EditModuleFields("Profile Settings", DataStore.RecordKey(Store.RequireUser().Id))));
-        if (Store.RequireUser().IsAdmin)
-            actions.Children.Add(Button("Custom field settings", ManageFields));
+        Actions(settings).Children.Add(Button("Change password", ChangePassword));
     }
 
     private void SaveProfilePreferences(ViewPreferences preferences)
