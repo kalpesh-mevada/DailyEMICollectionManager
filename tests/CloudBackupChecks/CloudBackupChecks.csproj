@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/DailyEMICollectionManager/DataStore.cs" Link="DataStore.cs"/>
+    <Compile Include="../../src/DailyEMICollectionManager/Schema.cs" Link="Schema.cs"/>
+    <Compile Include="../../src/DailyEMICollectionManager/Sqlite.cs" Link="Sqlite.cs"/>
+    <Compile Include="../../src/DailyEMICollectionManager/UiText.cs" Link="UiText.cs"/>
+    <Compile Include="../../src/DailyEMICollectionManager/Finance.cs" Link="Finance.cs"/>
+    <Compile Include="../../src/DailyEMICollectionManager/CustomFields.cs" Link="CustomFields.cs"/>
+    <Compile Include="../../src/DailyEMICollectionManager/ExcelReport.cs" Link="ExcelReport.cs"/>
+    <Compile Include="../../src/DailyEMICollectionManager/BusinessCurrency.cs" Link="BusinessCurrency.cs"/>
+    <Compile Include="../../src/DailyEMICollectionManager/Cloud/*.cs" LinkBase="Cloud"/>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>દૈનિક EMI વસૂલાત વ્યવસ્થાપક – વપરાશકર્તા માર્ગદર્શિકા</title>
+  <style>
+    :root { color-scheme: light; --ink: #182b30; --muted: #435c5d; --accent: #125c50; --line: #c8d9d5; --wash: #eff7f4; --mark: #c24e00 }
+    * { box-sizing: border-box }
+    body { margin: 0; color: var(--ink); background: #f7f9f8; font: 17px/1.75 "Nirmala UI", "Shruti", "Noto Sans Gujarati", "Segoe UI", system-ui, sans-serif }
+    .page { max-width: 980px; padding: 32px clamp(16px, 4vw, 48px) 64px; margin: auto }
+    header { padding: clamp(20px, 4vw, 34px); background: #143e39; color: #fff; border-radius: 14px }
+    header p { margin: .5em 0 0; color: #dbf2ec }
+    header a { color: #fff }
+    h1, h2, h3 { line-height: 1.35 }
+    h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.5rem) }
+    h2 { margin: 0 0 12px; color: var(--accent); font-size: 1.55rem }
+    h3 { margin: 1.6em 0 .4em; font-size: 1.2rem }
+    p { margin: .65em 0 }
+    a { color: var(--accent); text-underline-offset: .15em }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+    nav { margin: 20px 0; padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--wash) }
+    nav p { margin: 0 0 .4em }
+    nav ol { columns: 2; column-gap: 28px; margin: 0; padding-left: 1.6em }
+    nav li { break-inside: avoid }
+    section { margin: 26px 0; padding: 22px 24px; border: 1px solid var(--line); border-radius: 10px; background: #fff }
+    li + li { margin-top: .4em }
+    ul, ol { padding-left: 1.5em }
+    table { width: 100%; margin: 12px 0; border-collapse: collapse }
+    th, td { padding: 8px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top }
+    th { background: var(--wash) }
+    th[scope="row"] { width: 30% }
+    td.yes { color: #146c2e; font-weight: 600 }
+    td.no { color: #8a8f8f }
+    code { overflow-wrap: anywhere; font-size: .92em; background: #edf3f1; padding: .12em .23em }
+    .where { display: inline-block; margin: 4px 0 8px; padding: 4px 12px; border-radius: 999px; background: var(--wash); border: 1px solid var(--line); font-size: .95em }
+    .where b { color: var(--accent) }
+    .note, .tip, .warn { margin: 14px 0; padding: 10px 14px; border-left: 4px solid var(--accent); background: var(--wash) }
+    .warn { border-color: var(--mark); background: #fff4ec }
+    .note p:first-child, .tip p:first-child, .warn p:first-child { margin-top: 0 }
+    .num { display: inline-block; min-width: 1.5em; height: 1.5em; margin-right: .25em; border-radius: 50%; background: var(--mark); color: #fff;
+      font-family: "Segoe UI", sans-serif; font-size: .8em; font-weight: 700; line-height: 1.5em; text-align: center; vertical-align: .1em }
+    .stepbox { display: inline-block; min-width: 1.6em; height: 1.6em; border-radius: 5px; background: var(--accent); color: #fff;
+      font-family: "Segoe UI", sans-serif; font-size: .85em; font-weight: 700; line-height: 1.6em; text-align: center }
+    ol.steps { list-style: none; padding-left: 0; counter-reset: step }
+    ol.steps > li { position: relative; padding-left: 2.6em; counter-increment: step }
+    ol.steps > li + li { margin-top: .8em }
+    ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: .15em; width: 1.75em; height: 1.75em; border-radius: 6px;
+      background: var(--accent); color: #fff; font-family: "Segoe UI", sans-serif; font-weight: 700; font-size: .95em; line-height: 1.75em; text-align: center }
+    .routine { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 14px 0; padding: 0; list-style: none; counter-reset: r }
+    .routine li { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--wash); counter-increment: r }
+    .routine li::before { content: counter(r); display: block; width: 1.8em; height: 1.8em; margin-bottom: 6px; border-radius: 50%; background: var(--accent);
+      color: #fff; font-family: "Segoe UI", sans-serif; font-weight: 700; line-height: 1.8em; text-align: center }
+    .routine strong { display: block }
+    figure { margin: 12px 0 18px }
+    figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 2px 10px rgba(20, 62, 57, .12) }
+    figure.small img { max-width: 480px }
+    figure.tiny img { max-width: 280px }
+    figcaption { margin-top: 6px; color: var(--muted); font-size: .92em }
+    .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start }
+    @media (max-width: 620px) {
+      .page { padding-top: 16px }
+      nav ol { columns: 1 }
+      section { padding: 15px }
+    }
+    @page { size: A4; margin: 14mm 12mm }
+    @media print {
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact }
+      section { break-before: page }
+      body, header, nav, section, th, code, .routine li { background: #fff }
+      .page, header, section { padding: 0; max-width: none; border: 0 }
+      body, header, header p, header a, h2, a { color: #000 }
+      header { border-bottom: 1px solid #777; padding-bottom: 10px }
+      h2, h3 { break-after: avoid }
+      tr, figure, ol.steps > li { break-inside: avoid }
+      figure img { box-shadow: none }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>દૈનિક EMI વસૂલાત વ્યવસ્થાપક</h1>
+    <p>વપરાશકર્તા માર્ગદર્શિકા · સંસ્કરણ <span id="application-version">1.5.0</span></p>
+    <p>ચિત્રો સાથેની સરળ માર્ગદર્શિકા. ધિરાણ કેવી રીતે આપવું, દૈનિક EMI કેવી રીતે વસૂલવો, રસીદ કેવી રીતે છાપવી, કોણે ચુકવણી નથી કરી તે કેવી રીતે જોવું અને તમારા રેકોર્ડ કેવી રીતે સુરક્ષિત રાખવા – તે બધું અહીં સમજાવ્યું છે.</p>
+    <p lang="en">Read in English: <a href="User-Guide.html">English user guide</a></p>
+  </header>
+
+  <nav aria-label="અનુક્રમણિકા">
+    <p><strong>અનુક્રમણિકા</strong></p>
+    <ol>
+      <li><a href="#how">આ માર્ગદર્શિકા કેવી રીતે વાંચવી</a></li>
+      <li><a href="#routine">ઝડપી શરૂઆત: તમારું રોજનું કામ</a></li>
+      <li><a href="#install">ઇન્સ્ટોલ અને પહેલી વારનું સેટઅપ</a></li>
+      <li><a href="#signin">લૉગ ઇન અને મુખ્ય મેનુ</a></li>
+      <li><a href="#customers">ગ્રાહક ઉમેરો</a></li>
+      <li><a href="#accounts">ધિરાણ આપો (EMI ખાતું)</a></li>
+      <li><a href="#payments">ચુકવણી વસૂલો</a></li>
+      <li><a href="#collections">દૈનિક વસૂલાત સ્ક્રીન સમજો</a></li>
+      <li><a href="#history">તારીખ મુજબ ચુકવણીઓ જુઓ</a></li>
+      <li><a href="#reports">મુદત વીતી ગયેલી યાદી અને અહેવાલ</a></li>
+      <li><a href="#preferences">ભાષા, ડાર્ક મોડ અને પાસવર્ડ</a></li>
+      <li><a href="#administration">સેટિંગ્સ, કર્મચારીઓ અને વધારાની માહિતી</a></li>
+      <li><a href="#backup">બેકઅપ, રેકોર્ડ પાછા મેળવવા અને અપડેટ</a></li>
+      <li><a href="#troubleshooting">સમસ્યાઓ અને ઉકેલ</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section id="how">
+      <h2>1. આ માર્ગદર્શિકા કેવી રીતે વાંચવી</h2>
+      <ul>
+        <li><span class="stepbox">1</span> <strong>લીલા ચોરસ</strong> એ પગલાં છે. તેને ક્રમ પ્રમાણે કરો.</li>
+        <li><span class="num">1</span> ચિત્રમાંનાં <strong>નારંગી વર્તુળ</strong> બતાવે છે કે <em>ક્યાં ક્લિક કરવું અથવા શું ભરવું</em>. લખાણમાં કહ્યું હશે કે કયું વર્તુળ જોવું.</li>
+        <li><span class="where"><b>ક્યાં:</b> મેનુ → ગ્રાહકો</span> એટલે પહેલાં કઈ સ્ક્રીન ખોલવી. <strong>મેનુ</strong> એ એપની ડાબી બાજુનો ઘેરો લીલો પટ્ટો છે.</li>
+      </ul>
+      <p>એપ <strong>ઇન્ટરનેટ વગર</strong> ચાલે છે. તમારા બધા રેકોર્ડ આ કમ્પ્યુટરમાં જ રહે છે. ચિત્રોમાંનાં નામ અને રકમ માત્ર ઉદાહરણ છે.</p>
+      <p>આ માર્ગદર્શિકાનાં ચિત્રો એપને <strong>ગુજરાતી</strong> ભાષામાં બતાવે છે. ભાષા કેવી રીતે બદલવી તે <a href="#preferences">ભાગ 11</a>માં છે.</p>
+      <h3>તમને દેખાતા શબ્દો</h3>
+      <table>
+        <tbody>
+          <tr><th scope="row">EMI (હપ્તો)</th><td>ગ્રાહક <strong>દરરોજ</strong> જે નાની રકમ પાછી ચૂકવે છે તે.</td></tr>
+          <tr><th scope="row">EMI ખાતું</th><td>એક ગ્રાહકને આપેલું એક ધિરાણ, તેના પોતાના ખાતા નંબર સાથે. એક ગ્રાહકનાં એકથી વધુ ખાતાં હોઈ શકે.</td></tr>
+          <tr><th scope="row">આપેલી રકમ</th><td>તમે આપેલી ધિરાણની રકમ. ગ્રાહક બરાબર આટલી જ રકમ પાછી ચૂકવે છે.</td></tr>
+          <tr><th scope="row">બાકી</th><td><strong>આજે</strong> ચૂકવવાની રકમ, જે હજી ચૂકવાઈ નથી.</td></tr>
+          <tr><th scope="row">મુદત વીતી ગયેલી</th><td><strong>અગાઉના દિવસની</strong> રકમ, જે હજી પણ ચૂકવાઈ નથી.</td></tr>
+          <tr><th scope="row">કુલ બાકી</th><td>હજી ચૂકવવાની <strong>બધી</strong> રકમ, આવનારા દિવસો સહિત.</td></tr>
+          <tr><th scope="row">ચુકવણી રદ કરો</th><td>ભૂલથી નોંધાયેલી ચુકવણી રદ કરવી.</td></tr>
+        </tbody>
+      </table>
+      <h3>કોણ શું કરી શકે</h3>
+      <p>લૉગ ઇન બે પ્રકારના હોય છે. <strong>સંચાલક</strong> એટલે માલિક અથવા મેનેજર. <strong>વસૂલાત કર્મચારી</strong> એટલે સ્ટાફનો સભ્ય.</p>
+      <table>
+        <thead><tr><th scope="col">કામ</th><th scope="col">સંચાલક</th><th scope="col">વસૂલાત કર્મચારી</th></tr></thead>
+        <tbody>
+          <tr><td>ગ્રાહક ઉમેરવા, ધિરાણ આપવું, ચુકવણી વસૂલવી</td><td class="yes">હા</td><td class="yes">હા</td></tr>
+          <tr><td>મુદત વીતી ગયેલી વસૂલાત અને ચુકવણીનો ઇતિહાસ જોવો, રસીદ જોવી</td><td class="yes">હા</td><td class="yes">હા</td></tr>
+          <tr><td>પોતાની ભાષા, દેખાવ અને પાસવર્ડ બદલવા</td><td class="yes">હા</td><td class="yes">હા</td></tr>
+          <tr><td>ચુકવણી રદ કરવી</td><td class="yes">હા</td><td class="no">ના</td></tr>
+          <tr><td>બધા ગ્રાહકોનો અહેવાલ, Excel, છાપવું</td><td class="yes">હા</td><td class="no">ના</td></tr>
+          <tr><td>બેકઅપ લેવો અને પાછો મેળવવો</td><td class="yes">હા</td><td class="no">ના</td></tr>
+          <tr><td>કર્મચારી ઉમેરવા, વ્યવસાયની સેટિંગ્સ, વધારાનાં ફીલ્ડ</td><td class="yes">હા</td><td class="no">ના</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="routine">
+      <h2>2. ઝડપી શરૂઆત: તમારું રોજનું કામ</h2>
+      <p>મોટા ભાગના દિવસોમાં તમારે ફક્ત આ ચાર કામ કરવાનાં છે:</p>
+      <ol class="routine">
+        <li><strong>લૉગ ઇન કરો</strong> એપ ખોલો અને તમારું યુઝરનેમ અને પાસવર્ડ લખો. <a href="#signin">કેવી રીતે</a></li>
+        <li><strong>ચુકવણી વસૂલો</strong> <em>દૈનિક વસૂલાત</em> સ્ક્રીન પર, ચુકવણી કરનાર દરેક ગ્રાહકની સામે <em>ચુકવણી વસૂલો</em> પર ક્લિક કરો. <a href="#payments">કેવી રીતે</a></li>
+        <li><strong>આજનો સરવાળો જુઓ</strong> <em>ચુકવણીનો ઇતિહાસ</em> ખોલો. તેમાં આજની ચુકવણીઓ અને કુલ રકમ દેખાય છે. <a href="#history">કેવી રીતે</a></li>
+        <li><strong>બેકઅપ લો</strong> (સંચાલક) <em>સંચાલન → હમણાં બેકઅપ લો</em>, અને પેન ડ્રાઇવમાં સાચવો. <a href="#backup">કેવી રીતે</a></li>
+      </ol>
+      <p>નવું ધિરાણ આપો ત્યારે, ગ્રાહક નવો હોય તો પહેલાં <a href="#customers">ગ્રાહક ઉમેરો</a>, પછી <a href="#accounts">EMI ખાતું બનાવો</a>.</p>
+    </section>
+
+    <section id="install">
+      <h2>3. ઇન્સ્ટોલ અને પહેલી વારનું સેટઅપ</h2>
+      <p>તમારે Windows 10 (બિલ્ડ 19041 કે પછીનું) અથવા Windows 11 વાળું 64-બિટ કમ્પ્યુટર જોઈએ. બીજું કંઈ ઇન્સ્ટોલ કરવાની જરૂર નથી.</p>
+      <h3>એપ ઇન્સ્ટોલ કરો</h3>
+      <ol class="steps">
+        <li><strong>Setup.exe</strong> પર બે વાર ક્લિક કરો. Windows પૂછે કે “Do you want to allow this app to make changes?”, તો <strong>Yes</strong> પર ક્લિક કરો. ઑફિસના કમ્પ્યુટરમાં તમારા IT વ્યક્તિની મંજૂરી જોઈએ.</li>
+        <li>ડેસ્કટૉપ પર શૉર્ટકટ જોઈતો હોય તો ખાનામાં ટિક કરો. <strong>Launch Application</strong> ટિક રાખો અને <strong>Finish</strong> પર ક્લિક કરો.</li>
+        <li>પછીથી Start મેનુમાંથી ખોલો: <strong>Daily EMI Collection Manager</strong>. આ માર્ગદર્શિકા પણ Start મેનુમાં છે: <strong>Daily EMI Collection Manager → User Guide - Gujarati (PDF)</strong>.</li>
+      </ol>
+
+      <h3>તમારો વ્યવસાય સેટ કરો (ફક્ત એક વાર)</h3>
+      <ol class="steps">
+        <li><strong>સ્વાગત છે</strong> સ્ક્રીન ખૂલે છે. <strong>ભાષા</strong>માં <strong>ગુજરાતી</strong> પસંદ કરો. પછી <span class="num">1</span> <strong>મારો વ્યવસાય સેટ કરો</strong> પર ક્લિક કરો.
+          <figure>
+            <img src="images/gu/01-welcome.png" alt="સ્વાગત સ્ક્રીન: મારો વ્યવસાય સેટ કરો અને બેકઅપમાંથી રેકોર્ડ પાછા મેળવો બટન" width="964" height="581" />
+            <figcaption>જૂના કમ્પ્યુટરમાંથી આવો છો? તો તેના બદલે <span class="num">2</span> બેકઅપમાંથી રેકોર્ડ પાછા મેળવો પર ક્લિક કરો. જુઓ <a href="#restore-new">નવા કમ્પ્યુટરમાં રેકોર્ડ પાછા મેળવો</a>.</figcaption>
+          </figure>
+        </li>
+        <li><strong>વ્યવસાયનું નામ</strong> લખો અને <span class="num">1</span> <strong>આગળ વધો</strong> પર ક્લિક કરો. આ નામ દરેક રસીદ પર છપાય છે.
+          <figure>
+            <img src="images/gu/02-setup-business.png" alt="પગલું 1: વ્યવસાયનું નામ અને આગળ વધો" width="964" height="581" />
+          </figure>
+        </li>
+        <li><strong>તમારું પોતાનું લૉગ ઇન</strong> બનાવો: યુઝરનેમ અને <strong>ઓછામાં ઓછા 10 અક્ષરનો</strong> પાસવર્ડ. પાસવર્ડ બે વાર લખો, પછી <span class="num">1</span> <strong>આગળ વધો</strong> પર ક્લિક કરો.
+          <figure>
+            <img src="images/gu/03-setup-admin.png" alt="પગલું 2: સંચાલકનું યુઝરનેમ અને પાસવર્ડ" width="964" height="581" />
+          </figure>
+          <div class="warn"><p><strong>આ યુઝરનેમ અને પાસવર્ડ લખી લો અને સાચવીને રાખો.</strong> તે તમને રોજ અને બેકઅપ પાછો મેળવવા માટે પણ જોઈશે. ભૂલી ગયેલો પાસવર્ડ કોઈ પાછો લાવી શકતું નથી.</p></div>
+        </li>
+        <li>તમારો <strong>પ્રથમ ગ્રાહક</strong> ઉમેરો: નામ, મોબાઇલ નંબર અને સરનામું. નોંધ વૈકલ્પિક છે. <span class="num">1</span> <strong>સેટઅપ પૂર્ણ કરો</strong> પર ક્લિક કરો.
+          <figure>
+            <img src="images/gu/04-setup-customer.png" alt="પગલું 3: પ્રથમ ગ્રાહકની વિગતો અને સેટઅપ પૂર્ણ કરો" width="964" height="581" />
+          </figure>
+        </li>
+      </ol>
+      <p>થઈ ગયું! એપ <strong>દૈનિક વસૂલાત</strong> સ્ક્રીન ખોલે છે. હવે <a href="#accounts">આ ગ્રાહકને ધિરાણ આપો</a>.</p>
+    </section>
+
+    <section id="signin">
+      <h2>4. લૉગ ઇન અને મુખ્ય મેનુ</h2>
+      <ol class="steps">
+        <li>એપ ખોલો. તમારું <strong>યુઝરનેમ</strong> અને <strong>પાસવર્ડ</strong> લખો.</li>
+        <li><span class="num">1</span> <strong>લૉગ ઇન કરો</strong> પર ક્લિક કરો.
+          <figure>
+            <img src="images/gu/05-sign-in.png" alt="લૉગ ઇન સ્ક્રીન: યુઝરનેમ, પાસવર્ડ અને લૉગ ઇન કરો" width="1224" height="681" />
+          </figure>
+        </li>
+      </ol>
+
+      <h3>ડાબી બાજુનું મેનુ</h3>
+      <div class="pair">
+        <figure class="tiny">
+          <img src="images/gu/06b-menu.png" alt="ડાબી બાજુનું મેનુ, આઠ નંબરવાળા વિકલ્પો સાથે" width="222" height="441" />
+          <figcaption>મેનુ. વિકલ્પ 6 અને 7 ફક્ત સંચાલકને દેખાય છે.</figcaption>
+        </figure>
+        <table>
+          <tbody>
+            <tr><td><span class="num">1</span> <strong>દૈનિક વસૂલાત</strong></td><td>આજે કોણે ચૂકવવાનું છે. અહીંથી ચુકવણી વસૂલો. <em>તમારી મુખ્ય સ્ક્રીન.</em></td></tr>
+            <tr><td><span class="num">2</span> <strong>મુદત વીતી ગયેલી વસૂલાત</strong></td><td>જે ગ્રાહકોના હપ્તા ચૂકી ગયા છે.</td></tr>
+            <tr><td><span class="num">3</span> <strong>ગ્રાહકો</strong></td><td>ગ્રાહક ઉમેરો અથવા તેની વિગતો બદલો.</td></tr>
+            <tr><td><span class="num">4</span> <strong>ધિરાણ ખાતાં</strong></td><td>ધિરાણ આપો, તેનું સમયપત્રક જુઓ, દૈનિક EMI બદલો.</td></tr>
+            <tr><td><span class="num">5</span> <strong>ચુકવણીનો ઇતિહાસ</strong></td><td>તારીખ મુજબ ચુકવણીઓ, રસીદો અને સુધારા.</td></tr>
+            <tr><td><span class="num">6</span> <strong>બધા ગ્રાહકોનો અહેવાલ</strong></td><td>પૂરો અહેવાલ, Excel અને છાપવું.</td></tr>
+            <tr><td><span class="num">7</span> <strong>સંચાલન</strong></td><td>બેકઅપ, કર્મચારીઓનાં લૉગ ઇન અને વ્યવસાયની સેટિંગ્સ.</td></tr>
+            <tr><td><span class="num">8</span> <strong>પ્રોફાઇલ સેટિંગ્સ</strong></td><td>તમારી ભાષા, લાઇટ કે ડાર્ક દેખાવ અને પાસવર્ડ.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>નીચે ડાબી બાજુ તમારું યુઝરનેમ અને ભૂમિકા, <strong>ઝડપી ભાષા પસંદગી</strong> (ગમે ત્યારે English / ગુજરાતી બદલો) અને <strong>લૉગ આઉટ કરો</strong> દેખાય છે.</p>
+      <div class="tip"><p><strong>સલાહ:</strong> એક જ કમ્પ્યુટર ઘણા લોકો વાપરતા હોય તો કામ પૂરું થાય ત્યારે હંમેશાં <strong>લૉગ આઉટ કરો</strong> પર ક્લિક કરો.</p></div>
+    </section>
+
+    <section id="customers">
+      <h2>5. ગ્રાહક ઉમેરો</h2>
+      <p class="where"><b>ક્યાં:</b> મેનુ → ગ્રાહકો</p>
+      <ol class="steps">
+        <li>મેનુમાં <strong>ગ્રાહકો</strong> પર ક્લિક કરો, પછી <span class="num">1</span> <strong>ગ્રાહક ઉમેરો</strong> પર ક્લિક કરો.
+          <figure>
+            <img src="images/gu/10-customers.png" alt="ગ્રાહકો સ્ક્રીન: ગ્રાહક ઉમેરો અને ગ્રાહકની વિગતો બદલો બટન" width="1224" height="681" />
+          </figure>
+        </li>
+        <li>ગ્રાહકનું <strong>નામ</strong>, <strong>મોબાઇલ નંબર</strong> અને <strong>સરનામું</strong> લખો. નોંધ વૈકલ્પિક છે. તમારા વ્યવસાયમાં વધારાનાં ફીલ્ડ હોય (જેમ કે Guarantor name), તો તે પણ ભરો.</li>
+        <li><span class="num">1</span> <strong>ગ્રાહક સાચવો</strong> પર ક્લિક કરો.
+          <figure class="small">
+            <img src="images/gu/11-add-customer.png" alt="ગ્રાહક ઉમેરો ફોર્મ" width="534" height="530" />
+          </figure>
+        </li>
+      </ol>
+      <h3>ગ્રાહકની વિગતો બદલો</h3>
+      <p>ગ્રાહકની હરોળ પર ક્લિક કરો, પછી <span class="num">2</span> <strong>ગ્રાહકની વિગતો બદલો</strong> પર ક્લિક કરો (પહેલું ચિત્ર જુઓ). વિગતો બદલીને સાચવો.</p>
+      <h3>વધારાની માહિતી જુઓ કે બદલો</h3>
+      <p>ગ્રાહકની હરોળ પર ક્લિક કરો, પછી <strong>વધારાની માહિતી</strong> પર ક્લિક કરો. મૂલ્યો બદલો અને <span class="num">1</span> <strong>સાચવો</strong> પર ક્લિક કરો.</p>
+      <figure class="small">
+        <img src="images/gu/10b-customer-custom-fields.png" alt="ગ્રાહકની વધારાની માહિતી: Guarantor name અને Area" width="534" height="263" />
+        <figcaption>વધારાનાં ફીલ્ડનું ઉદાહરણ: Guarantor name અને Area. કયાં વધારાનાં ફીલ્ડ રાખવાં તે સંચાલક નક્કી કરે છે.</figcaption>
+      </figure>
+    </section>
+
+    <section id="accounts">
+      <h2>6. ધિરાણ આપો (EMI ખાતું)</h2>
+      <p>જ્યારે પણ તમે ગ્રાહકને પૈસા આપો, ત્યારે એક <strong>EMI ખાતું</strong> બનાવો. એપ દરેક દિવસનો હપ્તો જાતે ગણી આપે છે.</p>
+      <p class="where"><b>ક્યાં:</b> મેનુ → ધિરાણ ખાતાં</p>
+      <figure>
+        <img src="images/gu/12-finance-accounts.png" alt="ધિરાણ ખાતાં સ્ક્રીન, નંબરવાળાં બટન સાથે" width="1224" height="681" />
+        <figcaption>આ સ્ક્રીનનાં બટન: <span class="num">1</span> નવું ધિરાણ, <span class="num">2</span> દિવસ પ્રમાણે સમયપત્રક, <span class="num">3</span> દૈનિક EMI બદલો, <span class="num">4</span> ચુકવણી નોંધો.</figcaption>
+      </figure>
+
+      <h3>નવું EMI ખાતું બનાવો</h3>
+      <ol class="steps">
+        <li><strong>EMI ખાતું બનાવો</strong> પર ક્લિક કરો.</li>
+        <li><strong>ગ્રાહક</strong> પસંદ કરો. નવો <strong>ખાતા નંબર</strong> લખો. દરેક ખાતા નંબર અલગ હોવો જોઈએ, જેમ કે <code>AC-101</code>, <code>AC-102</code>, <code>AC-103</code>.</li>
+        <li><span class="num">1</span> <strong>આપેલી રકમ</strong> (ધિરાણની રકમ) લખો. ફક્ત આંકડો લખો, જેમ કે <code>25000</code>.</li>
+        <li>બંને તારીખો ચકાસો:
+          <ul>
+            <li><strong>ધિરાણ આપ્યાની તારીખ</strong> – જે દિવસે તમે પૈસા આપ્યા. આજની કે અગાઉની તારીખ.</li>
+            <li><strong>પ્રથમ હપ્તાની તારીખ</strong> – ગ્રાહક પહેલો હપ્તો ભરે તે દિવસ. ધિરાણ આપ્યાની તારીખ પહેલાંની ન હોય.</li>
+          </ul>
+        </li>
+        <li><span class="num">2</span> <strong>દૈનિક EMI</strong> આપેલી રકમના <strong>1%</strong> જેટલો જાતે ભરાઈ જાય છે. ₹25,000 માટે રોજના ₹250.00. તમે બીજી રકમ પણ લખી શકો છો.</li>
+        <li>દરેક દિવસની રકમ ચકાસવા <span class="num">3</span> <strong>હપ્તાનું સમયપત્રક જુઓ</strong> પર ક્લિક કરો. બંધ કરવા <strong>પૂર્ણ</strong> પર ક્લિક કરો.</li>
+        <li><span class="num">4</span> <strong>EMI ખાતું સાચવો</strong> પર ક્લિક કરો.</li>
+      </ol>
+      <div class="pair">
+        <figure>
+          <img src="images/gu/13-setup-emi.png" alt="EMI ખાતું બનાવો ફોર્મ" width="534" height="606" />
+          <figcaption>EMI ખાતું બનાવો.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/gu/13b-preview-schedule.png" alt="હપ્તાનું સમયપત્રક: તારીખ અને રકમની યાદી" width="604" height="540" />
+          <figcaption>હપ્તાનું સમયપત્રક: કેટલા દિવસ, કુલ રકમ અને દરેક દિવસની રકમ.</figcaption>
+        </figure>
+      </div>
+      <div class="note">
+        <p><strong>દૈનિક સમયપત્રક કેવી રીતે ચાલે છે</strong></p>
+        <ul>
+          <li>ગ્રાહક બરાબર <strong>આપેલી રકમ</strong> જ પાછી ચૂકવે છે. એપ વ્યાજ ઉમેરતી નથી.</li>
+          <li><strong>દરરોજ</strong> એક હપ્તો, શનિવાર અને રવિવાર સહિત.</li>
+          <li>છેલ્લો હપ્તો નાનો હોઈ શકે, જેથી કુલ રકમ બરાબર થાય. ઉદાહરણ: ₹1,000, રોજના ₹300 = ₹300, ₹300, ₹300, ₹100.</li>
+          <li>એપ ન ખોલી હોય તે દિવસે પણ તે દિવસનો હપ્તો જાતે બાકી ગણાય છે.</li>
+        </ul>
+      </div>
+
+      <h3>દિવસ પ્રમાણે સમયપત્રક જુઓ</h3>
+      <p>ખાતાની હરોળ પર ક્લિક કરો, પછી <strong>EMI સમયપત્રક</strong> પર ક્લિક કરો. દરેક દિવસ માટે કેટલું ભરવાનું હતું, કેટલું ભરાયું અને કેટલું બાકી છે તે દેખાય છે.</p>
+      <figure class="small">
+        <img src="images/gu/14-emi-schedule.png" alt="EMI સમયપત્રકનું કોષ્ટક" width="594" height="506" />
+      </figure>
+
+      <h3>ચાલુ ધિરાણનો દૈનિક EMI બદલો</h3>
+      <ol class="steps">
+        <li>ખાતાની હરોળ પર ક્લિક કરો, પછી <strong>દૈનિક EMI બદલો</strong> પર ક્લિક કરો.</li>
+        <li><span class="num">1</span> નવો <strong>દૈનિક EMI</strong> લખો.</li>
+        <li><span class="num">2</span> <strong>ઇચ્છિત શરૂઆતની તારીખ</strong> પસંદ કરો (આજની કે પછીની).</li>
+        <li>ચકાસવા <span class="num">3</span> <strong>હપ્તાનું સમયપત્રક જુઓ</strong>, પછી <span class="num">4</span> <strong>દૈનિક EMI સાચવો</strong> પર ક્લિક કરો.</li>
+      </ol>
+      <figure class="small">
+        <img src="images/gu/12b-change-emi.png" alt="દૈનિક EMI બદલો ફોર્મ" width="534" height="393" />
+      </figure>
+      <p>પાછલા દિવસો અને ભરાઈ ગયેલા દિવસોની રકમ બદલાતી નથી. ગ્રાહકે આગોતરી ચુકવણી કરી હોય તો નવી રકમ તમે પસંદ કરેલી તારીખ કરતાં થોડી મોડી શરૂ થઈ શકે. કુલ ચૂકવવાની રકમ બદલાતી નથી.</p>
+    </section>
+
+    <section id="payments">
+      <h2>7. ચુકવણી વસૂલો</h2>
+      <p class="where"><b>ક્યાં:</b> મેનુ → દૈનિક વસૂલાત</p>
+      <ol class="steps">
+        <li><span class="num">1</span> ગ્રાહક શોધો. શોધ ખાનામાં તેમના <strong>નામ</strong>, <strong>મોબાઇલ નંબર</strong> કે <strong>ખાતા નંબર</strong>નો થોડો ભાગ લખો. તમે લખો તેમ યાદી ટૂંકી થાય છે.</li>
+        <li>તે ગ્રાહકની હરોળમાં <span class="num">4</span> <strong>ચુકવણી વસૂલો</strong> પર ક્લિક કરો.
+          <figure>
+            <img src="images/gu/07-collection-search.png" alt="દૈનિક વસૂલાત: શોધ ખાનું, બતાવો યાદી, વસૂલાતની તારીખ અને ચુકવણી વસૂલો" width="1224" height="681" />
+            <figcaption><span class="num">1</span> શોધ, <span class="num">2</span> બતાવો યાદી, <span class="num">3</span> વસૂલાતની તારીખ, <span class="num">4</span> ચુકવણી વસૂલો.</figcaption>
+          </figure>
+        </li>
+        <li>ફોર્મની ઉપર ગ્રાહકનું નામ અને ખાતા નંબર ચકાસો.</li>
+        <li><span class="num">1</span> <strong>મળેલી રકમ</strong>માં બાકી રકમ પહેલેથી લખેલી હોય છે. ગ્રાહકે જુદી રકમ ચૂકવી હોય તો તે બદલો.</li>
+        <li><span class="num">2</span> ચુકવણીની રીત પસંદ કરો: <strong>રોકડ</strong>, <strong>UPI</strong>, <strong>બેંક ટ્રાન્સફર</strong> કે <strong>અન્ય</strong>. તમે UPI કે બેંકનો સંદર્ભ નંબર લખી શકો (વૈકલ્પિક).</li>
+        <li><span class="num">3</span> <strong>ચુકવણી સાચવો</strong> પર ક્લિક કરો.
+          <figure class="small">
+            <img src="images/gu/08-record-payment.png" alt="ચુકવણી નોંધો ફોર્મ" width="454" height="386" />
+          </figure>
+        </li>
+        <li><strong>ચુકવણી પછીની બાકી રકમ</strong> સાથે રસીદ દેખાય છે. તેને ફાઇલ તરીકે સાચવવા (છાપવા કે મોકલવા) <span class="num">1</span> <strong>રસીદ સાચવો</strong>, નહીં તો <span class="num">2</span> <strong>પૂર્ણ</strong> પર ક્લિક કરો.
+          <figure class="small">
+            <img src="images/gu/09-payment-saved.png" alt="ચુકવણી સાચવાઈ: રસીદ" width="454" height="394" />
+          </figure>
+        </li>
+      </ol>
+      <div class="note">
+        <p><strong>જાણવા જેવું</strong></p>
+        <ul>
+          <li>ચુકવણી હંમેશાં <strong>આજની તારીખે</strong> સાચવાય છે.</li>
+          <li>રકમ પહેલાં <strong>સૌથી જૂના બાકી દિવસ</strong>માં જમા થાય છે, પછી તે પછીના દિવસમાં.</li>
+          <li><strong>અધૂરી ચુકવણી</strong> ચાલે. બાકીની રકમ બાકી રહે છે.</li>
+          <li><strong>આગોતરી ચુકવણી:</strong> ગ્રાહકની આજે કોઈ રકમ બાકી ન હોય તો તેમને શોધવા <strong>બતાવો</strong>માં <strong>બધાં ખાતાં</strong> પસંદ કરો. તેઓ પોતાની પૂરી કુલ બાકી રકમ સુધી ચૂકવી શકે છે.</li>
+          <li>બધી રકમ ભરાઈ જાય ત્યારે ખાતું <strong>જાતે બંધ</strong> થઈ જાય છે.</li>
+          <li><strong>ધિરાણ ખાતાં</strong>માંથી પણ ચુકવણી લઈ શકાય: હરોળ પર ક્લિક કરો, પછી <strong>ચુકવણી નોંધો</strong>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="collections">
+      <h2>8. દૈનિક વસૂલાત સ્ક્રીન સમજો</h2>
+      <p>લૉગ ઇન પછી આ સ્ક્રીન ખૂલે છે. ઉપર દેખાતી તારીખ આજની તારીખ છે (ભારતીય સમય પ્રમાણે).</p>
+      <figure>
+        <img src="images/gu/06-daily-collection.png" alt="દૈનિક વસૂલાત સ્ક્રીન: ચાર સરવાળાનાં ખાનાં અને ગ્રાહકોની યાદી" width="1224" height="681" />
+        <figcaption>આખી સ્ક્રીન: ઉપર સરવાળા, વચ્ચે પસંદગીઓ, નીચે ગ્રાહકો.</figcaption>
+      </figure>
+      <p>ઉપરનાં ચાર ખાનાં:</p>
+      <figure>
+        <img src="images/gu/06c-totals.png" alt="ચાર ખાનાં: આજની બાકી રકમ, અગાઉની બાકી રકમ, કુલ વસૂલવાની રકમ, કુલ બાકી રકમ" width="730" height="101" />
+      </figure>
+      <table>
+        <thead><tr><th scope="col">ખાનું</th><th scope="col">તેનો અર્થ</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">આજની બાકી રકમ</th><td>આજના હપ્તા, જે હજી ભરાયા નથી.</td></tr>
+          <tr><th scope="row">અગાઉની બાકી રકમ</th><td>અગાઉના દિવસોના હપ્તા, જે હજી ભરાયા નથી.</td></tr>
+          <tr><th scope="row">કુલ વસૂલવાની રકમ</th><td>આજની બાકી રકમ + અગાઉની બાકી રકમ. <strong>અત્યારે આટલી રકમ વસૂલવાની છે.</strong></td></tr>
+          <tr><th scope="row">કુલ બાકી રકમ</th><td>હજી ચૂકવવાની બધી રકમ, આવનારા દિવસો સહિત.</td></tr>
+        </tbody>
+      </table>
+      <p>આ સરવાળા આખા વ્યવસાયના છે. શોધ ખાનું અને બતાવો યાદી ફક્ત નીચેના કોષ્ટકની હરોળો બદલે છે.</p>
+
+      <h3>“બતાવો” યાદી</h3>
+      <table>
+        <tbody>
+          <tr><th scope="row">બાકી</th><td>જે ગ્રાહકોએ આજ સુધીનું કંઈક ચૂકવવાનું છે. <em>સામાન્ય પસંદગી.</em></td></tr>
+          <tr><th scope="row">મુદત વીતી ગયેલી વસૂલાત</th><td>જે ગ્રાહકોના અગાઉના દિવસોના હપ્તા ચૂકી ગયા છે.</td></tr>
+          <tr><th scope="row">વસૂલ થયેલ</th><td>જે ગ્રાહકોએ આ તારીખે ચુકવણી કરી.</td></tr>
+          <tr><th scope="row">બધાં ખાતાં</th><td>બધા ગ્રાહકો, જેમની આજે કોઈ રકમ બાકી નથી કે જેમણે બધું ભરી દીધું છે તેઓ પણ.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>પાછલો દિવસ જુઓ</h3>
+      <ol class="steps">
+        <li><span class="num">1</span> <strong>વસૂલાતની તારીખ</strong>માં તારીખ પસંદ કરો. સ્ક્રીન તે દિવસના અંતે જે સ્થિતિ હતી તે બતાવે છે. પહેલું ખાનું <strong>પસંદ કરેલા દિવસની બાકી રકમ</strong> બની જાય છે.</li>
+        <li><strong>પછીની ચુકવણી</strong> કૉલમ બતાવે છે કે ચૂકી ગયેલી રકમ પછીથી ક્યારે ભરાઈ.</li>
+        <li>પાછા આવવા <span class="num">2</span> <strong>આજની તારીખ પર જાઓ</strong> પર ક્લિક કરો.</li>
+      </ol>
+      <figure>
+        <img src="images/gu/07b-past-day.png" alt="પાછલી તારીખની દૈનિક વસૂલાત, પછીની ચુકવણી કૉલમ અને આજની તારીખ પર જાઓ બટન" width="1224" height="681" />
+      </figure>
+    </section>
+
+    <section id="history">
+      <h2>9. તારીખ મુજબ ચુકવણીઓ જુઓ</h2>
+      <p class="where"><b>ક્યાં:</b> મેનુ → ચુકવણીનો ઇતિહાસ</p>
+      <p>આ સ્ક્રીનમાં તમને મળેલી ચુકવણીઓની યાદી છે. ખોલતાં જ તે <strong>આજની ચુકવણીઓ</strong> બતાવે છે. ઉપરનાં બે ખાનાં તમે પસંદ કરેલી તારીખો માટે <strong>કેટલી ચુકવણીઓ</strong> મળી અને <strong>કુલ કેટલી રકમ વસૂલ થઈ</strong> તે બતાવે છે. રદ થયેલી ચુકવણીઓ ગણાતી નથી.</p>
+      <figure>
+        <img src="images/gu/16-payment-history.png" alt="ચુકવણીનો ઇતિહાસ: ચુકવણી મળ્યાની તારીખ આજે, સરવાળા અને બટન" width="1224" height="681" />
+        <figcaption><span class="num">1</span> ચુકવણી મળ્યાની તારીખ, <span class="num">2</span> રસીદ જુઓ, <span class="num">3</span> ચુકવણી રદ કરો (ફક્ત સંચાલક).</figcaption>
+      </figure>
+
+      <h3>સમયગાળો પસંદ કરો</h3>
+      <p><span class="num">1</span> <strong>ચુકવણી મળ્યાની તારીખ</strong> ખોલો અને એક વિકલ્પ પસંદ કરો. યાદી તરત બદલાય છે અને તેની બાજુમાં કઈ તારીખો બતાવી છે તે દેખાય છે.</p>
+      <table>
+        <tbody>
+          <tr><th scope="row">આજે</th><td>આજે મળેલી ચુકવણીઓ. <em>સ્ક્રીન ખોલો ત્યારે આ પસંદ થયેલું હોય છે.</em></td></tr>
+          <tr><th scope="row">ગઈકાલે</th><td>ગઈકાલે મળેલી ચુકવણીઓ.</td></tr>
+          <tr><th scope="row">છેલ્લા ૭ દિવસ</th><td>આજે અને તેના પહેલાંના 6 દિવસ.</td></tr>
+          <tr><th scope="row">આ મહિને</th><td>આ મહિનાની 1 તારીખથી આજ સુધી.</td></tr>
+          <tr><th scope="row">ગયા મહિને</th><td>આખો ગયો મહિનો.</td></tr>
+          <tr><th scope="row">બધી તારીખો</th><td>અત્યાર સુધી નોંધાયેલી બધી ચુકવણીઓ.</td></tr>
+          <tr><th scope="row">તારીખો જાતે પસંદ કરો</th><td>તમે પસંદ કરો તે કોઈ પણ તારીખો (નીચે જુઓ).</td></tr>
+        </tbody>
+      </table>
+
+      <h3>“થી” અને “સુધી” તારીખ જાતે પસંદ કરો</h3>
+      <ol class="steps">
+        <li><span class="num">1</span> <strong>ચુકવણી મળ્યાની તારીખ</strong>માં <strong>તારીખો જાતે પસંદ કરો</strong> પસંદ કરો.</li>
+        <li><span class="num">2</span> <strong>આ તારીખથી</strong>માં પહેલો દિવસ પસંદ કરો.</li>
+        <li><span class="num">3</span> <strong>આ તારીખ સુધી</strong>માં છેલ્લો દિવસ પસંદ કરો. તે પહેલા દિવસ જેટલો કે પછીનો હોવો જોઈએ.</li>
+        <li><span class="num">4</span> <strong>પસંદગી લાગુ કરો</strong> પર ક્લિક કરો.</li>
+      </ol>
+      <figure>
+        <img src="images/gu/16b-payment-custom-range.png" alt="ચુકવણીનો ઇતિહાસ: તારીખો જાતે પસંદ કરો, થી અને સુધી તારીખ, પસંદગી લાગુ કરો" width="1224" height="681" />
+      </figure>
+      <div class="tip"><p><strong>સલાહ:</strong> દર વખતે લૉગ ઇન કરો ત્યારે સમયગાળો પાછો <strong>આજે</strong> થઈ જાય છે.</p></div>
+
+      <h3>રસીદ ફરી જુઓ</h3>
+      <p>ચુકવણીની હરોળ પર ક્લિક કરો, પછી <strong>રસીદ જુઓ</strong> પર ક્લિક કરો. ફાઇલ તરીકે નકલ જોઈતી હોય તો <span class="num">1</span> <strong>રસીદ સાચવો</strong> પર ક્લિક કરો.</p>
+      <figure class="small">
+        <img src="images/gu/16c-receipt.png" alt="રસીદ" width="454" height="310" />
+      </figure>
+
+      <h3>ખોટી ચુકવણી સુધારો (સંચાલક)</h3>
+      <ol class="steps">
+        <li>ખોટી ચુકવણીની હરોળ પર ક્લિક કરો અને <strong>ચુકવણી રદ કરો</strong> પર ક્લિક કરો.</li>
+        <li><span class="num">1</span> <strong>કારણ</strong> લખો, જેમ કે “ખોટી રકમ લખાઈ ગઈ”.</li>
+        <li><span class="num">2</span> <strong>ચુકવણી રદ કરો</strong> પર ક્લિક કરો. ચુકવણી <strong>રદ થઈ</strong> તરીકે દેખાય છે અને ગ્રાહકની બાકી રકમ ફરી વધી જાય છે.</li>
+        <li>સાચી ચુકવણી <a href="#payments">દૈનિક વસૂલાત</a>માંથી ફરી નોંધો.</li>
+      </ol>
+      <figure class="small">
+        <img src="images/gu/16d-reverse-payment.png" alt="ચુકવણી રદ કરો, કારણ સાથે" width="454" height="197" />
+      </figure>
+    </section>
+
+    <section id="reports">
+      <h2>10. મુદત વીતી ગયેલી યાદી અને અહેવાલ</h2>
+      <h3>કોના હપ્તા ચૂકી ગયા છે?</h3>
+      <p class="where"><b>ક્યાં:</b> મેનુ → મુદત વીતી ગયેલી વસૂલાત</p>
+      <p>અગાઉના દિવસોની રકમ બાકી હોય તેવા દરેક ગ્રાહક દેખાય છે: કેટલી રકમ, સૌથી જૂના બાકી હપ્તાની તારીખ અને કેટલા દિવસ મોડું થયું. કોઈ રકમ તેની તારીખના <em>બીજા દિવસે</em> મુદત વીતી ગયેલી ગણાય છે.</p>
+      <ol class="steps">
+        <li>ગ્રાહકની હરોળ પર ક્લિક કરો.</li>
+        <li>કયા દિવસો બાકી છે તે જોવા <span class="num">1</span> <strong>મુદત વીતી હોય તેવાં ખાતાં જુઓ</strong> પર ક્લિક કરો.</li>
+      </ol>
+      <div class="pair">
+        <figure>
+          <img src="images/gu/15-overdue.png" alt="મુદત વીતી ગયેલી વસૂલાત સ્ક્રીન" width="1224" height="681" />
+          <figcaption>મુદત વીતી ગયેલી યાદી.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/gu/15b-overdue-details.png" alt="મુદત વીતી હોય તેવાં ખાતાંની વિગતો" width="674" height="332" />
+          <figcaption>એક ગ્રાહકની વિગતો.</figcaption>
+        </figure>
+      </div>
+
+      <h3>પૂરો અહેવાલ, Excel અને છાપવું (સંચાલક)</h3>
+      <p class="where"><b>ક્યાં:</b> મેનુ → બધા ગ્રાહકોનો અહેવાલ</p>
+      <ol class="steps">
+        <li><strong>આ તારીખથી ચુકવણીઓ</strong> પસંદ કરો – આ તારીખથી ચુકવણીઓ બતાવે છે.</li>
+        <li><strong>આ તારીખ સુધીની બાકી રકમ</strong> પસંદ કરો – આ તારીખ સુધીની બાકી અને મુદત વીતી ગયેલી રકમ ગણે છે.</li>
+        <li><strong>ખાતાની સ્થિતિ</strong> પસંદ કરો: બધાં, ચાલુ, બંધ કે મુદત વીતી ગયેલી વસૂલાત.</li>
+        <li><span class="num">1</span> <strong>પસંદગી લાગુ કરો</strong> પર ક્લિક કરો.</li>
+        <li>ટૅબ જુઓ: <strong>ગ્રાહકો</strong>, <strong>ધિરાણ ખાતાં</strong> અને <strong>ચુકવણીનો ઇતિહાસ</strong>.</li>
+        <li>Excel ફાઇલ સાચવવા <span class="num">2</span> <strong>Excelમાં સાચવો</strong>, અથવા છાપવા <span class="num">3</span> <strong>અહેવાલ છાપો</strong> પર ક્લિક કરો.</li>
+      </ol>
+      <figure>
+        <img src="images/gu/17-report.png" alt="બધા ગ્રાહકોનો અહેવાલ: પસંદગીઓ અને સાચવવાનાં બટન" width="1224" height="681" />
+      </figure>
+    </section>
+
+    <section id="preferences">
+      <h2>11. ભાષા, ડાર્ક મોડ અને પાસવર્ડ</h2>
+      <p class="where"><b>ક્યાં:</b> મેનુ → પ્રોફાઇલ સેટિંગ્સ</p>
+      <ol class="steps">
+        <li><span class="num">1</span> <strong>ભાષા</strong>: English કે ગુજરાતી પસંદ કરો.</li>
+        <li><span class="num">2</span> <strong>દેખાવ</strong>: લાઇટ મોડ કે ડાર્ક મોડ પસંદ કરો.</li>
+        <li><span class="num">3</span> <strong>પસંદગીઓ સાચવો</strong> પર ક્લિક કરો. આ પસંદગીઓ ફક્ત તમારા લૉગ ઇન માટે છે.</li>
+      </ol>
+      <figure>
+        <img src="images/gu/21-profile.png" alt="પ્રોફાઇલ સેટિંગ્સ: ભાષા, દેખાવ, પસંદગીઓ સાચવો અને પાસવર્ડ બદલો" width="1224" height="681" />
+      </figure>
+      <p>ભાષા ઝડપથી બદલવા, ડાબી બાજુ નીચે <strong>ઝડપી ભાષા પસંદગી</strong> પણ વાપરી શકો છો. લૉગ ઇન સ્ક્રીન પર પણ ભાષા પસંદ કરી શકાય છે.</p>
+      <h3>તમારો પાસવર્ડ બદલો</h3>
+      <ol class="steps">
+        <li><span class="num">4</span> <strong>પાસવર્ડ બદલો</strong> પર ક્લિક કરો (પ્રોફાઇલ સેટિંગ્સનું ચિત્ર જુઓ).</li>
+        <li><strong>હાલનો પાસવર્ડ</strong> લખો, પછી <strong>નવો પાસવર્ડ</strong> (10 થી 256 અક્ષર) બે વાર લખો.</li>
+        <li><span class="num">1</span> <strong>પાસવર્ડ બદલો</strong> પર ક્લિક કરો.</li>
+      </ol>
+      <figure class="small">
+        <img src="images/gu/21b-change-password.png" alt="પાસવર્ડ બદલો" width="454" height="330" />
+      </figure>
+    </section>
+
+    <section id="administration">
+      <h2>12. સેટિંગ્સ, કર્મચારીઓ અને વધારાની માહિતી</h2>
+      <p>આ બધું ફક્ત <strong>સંચાલક</strong>ને દેખાય છે.</p>
+      <p class="where"><b>ક્યાં:</b> મેનુ → સંચાલન</p>
+      <figure>
+        <img src="images/gu/18-administration.png" alt="સંચાલન સ્ક્રીન, નંબરવાળાં બટન સાથે" width="1224" height="681" />
+        <figcaption><span class="num">1</span> હમણાં બેકઅપ લો, <span class="num">2</span> બેકઅપ પાછો મેળવો, <span class="num">3</span> વપરાશકર્તા ઉમેરો, <span class="num">4</span> વ્યવસાયની સેટિંગ્સ, <span class="num">5</span> વપરાશકર્તા ખાતાં. <strong>ફેરફારનો ઇતિહાસ</strong> ટૅબમાં દરેક ફેરફાર અને તે કોણે કર્યો તે દેખાય છે.</figcaption>
+      </figure>
+
+      <h3>વ્યવસાયનું નામ અને ચલણ</h3>
+      <ol class="steps">
+        <li><strong>વ્યવસાયની સેટિંગ્સ</strong> પર ક્લિક કરો.</li>
+        <li><strong>રસીદ પરનું વ્યવસાયનું નામ</strong> કે <strong>વ્યવસાયનું ચલણ</strong> બદલો.</li>
+        <li><span class="num">1</span> <strong>સેટિંગ્સ સાચવો</strong> પર ક્લિક કરો.</li>
+      </ol>
+      <figure class="small">
+        <img src="images/gu/19-business-settings.png" alt="વ્યવસાયની સેટિંગ્સ ફોર્મ" width="454" height="310" />
+      </figure>
+      <div class="warn"><p><strong>ચલણ બદલતાં ધ્યાન રાખો.</strong> ફક્ત ચિહ્ન બદલાય છે, આંકડા નહીં. ઉદાહરણ: ₹100 એ $100 બની જાય. નવું ચલણ બધે અને બધા માટે વપરાય છે. જૂની રસીદોમાં જે ચલણમાં બની હતી તે જ દેખાય છે.</p></div>
+
+      <h3>કર્મચારીનું લૉગ ઇન ઉમેરો</h3>
+      <ol class="steps">
+        <li><strong>વપરાશકર્તા ઉમેરો</strong> પર ક્લિક કરો.</li>
+        <li><strong>યુઝરનેમ</strong> લખો. <span class="num">1</span> <strong>ભૂમિકા</strong> પસંદ કરો: સ્ટાફ માટે <strong>વસૂલાત કર્મચારી</strong>, માલિક કે મેનેજર માટે <strong>સંચાલક</strong>.</li>
+        <li>પાસવર્ડ બે વાર લખો. <span class="num">2</span> <strong>વપરાશકર્તા બનાવો</strong> પર ક્લિક કરો.</li>
+        <li>યુઝરનેમ અને પાસવર્ડ કર્મચારીને આપો. તેઓ પછીથી પ્રોફાઇલ સેટિંગ્સમાં પાસવર્ડ બદલી શકે છે.</li>
+      </ol>
+      <figure class="small">
+        <img src="images/gu/20-add-user.png" alt="વપરાશકર્તા ઉમેરો ફોર્મ" width="454" height="397" />
+      </figure>
+
+      <h3>કર્મચારીનું લૉગ ઇન બદલો, નવો પાસવર્ડ આપો કે બંધ કરો</h3>
+      <ol class="steps">
+        <li><strong>વપરાશકર્તા ખાતાં</strong> પર ક્લિક કરો. વપરાશકર્તાની હરોળ પર ક્લિક કરો અને <span class="num">1</span> <strong>વપરાશકર્તાની વિગતો બદલો</strong> પર ક્લિક કરો.</li>
+        <li><span class="num">1</span> <strong>ભૂમિકા</strong> બદલો, અથવા તેઓ પાસવર્ડ ભૂલી ગયા હોય તો <strong>નવો પાસવર્ડ આપો</strong>માં નવો પાસવર્ડ લખો.</li>
+        <li>કોઈને લૉગ ઇન કરતાં રોકવા (જેમ કે તેઓ નોકરી છોડે ત્યારે) <span class="num">2</span> <strong>સક્રિય</strong>માંથી ટિક કાઢી નાખો.</li>
+        <li><span class="num">3</span> <strong>સાચવો</strong> પર ક્લિક કરો.</li>
+      </ol>
+      <div class="pair">
+        <figure>
+          <img src="images/gu/18b-user-accounts.png" alt="વપરાશકર્તા ખાતાંની યાદી" width="454" height="242" />
+          <figcaption>વપરાશકર્તા ખાતાં.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/gu/18c-edit-user.png" alt="વપરાશકર્તાની વિગતો બદલો: ભૂમિકા, સક્રિય અને સાચવો" width="454" height="306" />
+          <figcaption>વપરાશકર્તાની વિગતો બદલો.</figcaption>
+        </figure>
+      </div>
+      <div class="warn"><p>તમારા પોતાના સંચાલક લૉગ ઇનમાંથી <strong>સક્રિય</strong>ની ટિક કાઢશો નહીં.</p></div>
+
+      <h3>વધારાનાં ફીલ્ડ (વધારાની માહિતી)</h3>
+      <p>વધારાનાં ફીલ્ડથી તમે વધુ માહિતી રાખી શકો છો, જેમ કે જામીનદારનું નામ, ગ્રાહકનો વિસ્તાર કે વાહન નંબર.</p>
+      <ol class="steps">
+        <li><strong>વધારાની માહિતીની સેટિંગ્સ</strong> પર ક્લિક કરો. (અથવા કોઈ પણ સ્ક્રીન પર ઉપર જમણી બાજુ <strong>વધારાનાં ફીલ્ડ ગોઠવો</strong> પર ક્લિક કરો.)</li>
+        <li><span class="num">1</span> <strong>ફોર્મ</strong>માં, ફીલ્ડ કઈ સ્ક્રીન પર દેખાવું જોઈએ તે પસંદ કરો, જેમ કે ગ્રાહક.</li>
+        <li><span class="num">2</span> <strong>વધારાનું ફીલ્ડ ઉમેરો</strong> પર ક્લિક કરો.
+          <figure>
+            <img src="images/gu/18d-custom-field-settings.png" alt="વધારાની માહિતીની સેટિંગ્સ" width="724" height="319" />
+          </figure>
+        </li>
+        <li><span class="num">1</span> <strong>ફીલ્ડનું નામ</strong> લખો અને <span class="num">2</span> <strong>ફીલ્ડનો પ્રકાર</strong> પસંદ કરો:
+          <ul>
+            <li><strong>લખાણ</strong> – શબ્દો, જેમ કે નામ.</li>
+            <li><strong>પૂર્ણાંક</strong> – પૂરા આંકડા.</li>
+            <li><strong>દશાંશ</strong> – દશાંશવાળા આંકડા.</li>
+            <li><strong>ટકાવારી</strong> – ટકાની કિંમત.</li>
+            <li><strong>પસંદગી યાદી</strong> – નક્કી યાદીમાંથી પસંદ કરો, જેમ કે વિસ્તાર.</li>
+            <li><strong>આધારિત પસંદગી યાદી</strong> – એવી યાદી જેના વિકલ્પો બીજી યાદી પર આધાર રાખે, જેમ કે તાલુકા પ્રમાણે ગામ.</li>
+          </ul>
+        </li>
+        <li>ફીલ્ડ હંમેશાં ભરવું જ પડે તેમ હોય તો <strong>ફરજિયાત</strong> ટિક કરો. <strong>સક્રિય</strong> ટિક રાખો. <span class="num">3</span> <strong>ફીલ્ડ સાચવો</strong> પર ક્લિક કરો.
+          <figure class="small">
+            <img src="images/gu/18e-add-custom-field.png" alt="વધારાનું ફીલ્ડ ઉમેરો ફોર્મ" width="454" height="481" />
+          </figure>
+        </li>
+        <li><strong>પસંદગી યાદી</strong> માટે: યાદીમાં ફીલ્ડ પર ક્લિક કરો, <span class="num">3</span> <strong>પસંદગી યાદીના વિકલ્પો</strong> પર ક્લિક કરો, પછી દરેક વિકલ્પ માટે <strong>પસંદગી યાદીમાં વિકલ્પ ઉમેરો</strong>.</li>
+      </ol>
+      <p><strong>આધારિત પસંદગી યાદી:</strong> પહેલાં એ જ ફોર્મ પર મુખ્ય યાદી (જેમ કે તાલુકો) બનાવો. પછી આધારિત ફીલ્ડ બનાવો અને <strong>મુખ્ય પસંદગી યાદી</strong> તરીકે મુખ્ય યાદી પસંદ કરો. દરેક વિકલ્પ ઉમેરો ત્યારે તે કયા મુખ્ય વિકલ્પનો છે તે પસંદ કરો.</p>
+      <p>વધારાનાં ફીલ્ડ ભરવા, તે સ્ક્રીન પર હરોળ પર ક્લિક કરો અને <strong>વધારાની માહિતી</strong> પર ક્લિક કરો. ફીલ્ડને નિષ્ક્રિય કરવાથી તે નવી નોંધમાં દેખાતું નથી, પણ જૂનાં મૂલ્યો દેખાતાં રહે છે.</p>
+      <table>
+        <thead><tr><th scope="col">સ્ક્રીન</th><th scope="col">વધારાની માહિતી કોના માટે સચવાય છે…</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">ગ્રાહકો, ધિરાણ ખાતાં</th><td>દરેક ગ્રાહક કે ખાતા માટે. ઉમેરતી વખતે પણ ભરી શકાય.</td></tr>
+          <tr><th scope="row">દૈનિક વસૂલાત</th><td>પસંદ કરેલી તારીખે પસંદ કરેલા ખાતા માટે.</td></tr>
+          <tr><th scope="row">મુદત વીતી ગયેલી વસૂલાત</th><td>પસંદ કરેલા ગ્રાહક માટે.</td></tr>
+          <tr><th scope="row">ચુકવણીનો ઇતિહાસ</th><td>પસંદ કરેલી ચુકવણી માટે. ચુકવણી ફોર્મમાં પણ દેખાય છે.</td></tr>
+          <tr><th scope="row">બધા ગ્રાહકોનો અહેવાલ</th><td>હાલ પસંદ કરેલી તારીખો અને સ્થિતિ માટે.</td></tr>
+          <tr><th scope="row">સંચાલન</th><td>આખા વ્યવસાય માટે.</td></tr>
+          <tr><th scope="row">પ્રોફાઇલ સેટિંગ્સ</th><td>લૉગ ઇન થયેલા વપરાશકર્તા માટે.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="backup">
+      <h2>13. બેકઅપ, રેકોર્ડ પાછા મેળવવા અને અપડેટ</h2>
+      <div class="warn"><p><strong>વારંવાર બેકઅપ લો – રોજ લેવો સૌથી સારું.</strong> કમ્પ્યુટર બગડે, ચોરાઈ જાય કે ડિસ્ક ખરાબ થાય, તો બેકઅપ જ તમારા રેકોર્ડ પાછા મેળવવાનો એકમાત્ર રસ્તો છે.</p></div>
+
+      <h3>બેકઅપ લો</h3>
+      <p class="where"><b>ક્યાં:</b> મેનુ → સંચાલન → હમણાં બેકઅપ લો</p>
+      <ol class="steps">
+        <li>સંચાલક તરીકે લૉગ ઇન કરો. <strong>સંચાલન</strong> ખોલો અને <strong>હમણાં બેકઅપ લો</strong> પર ક્લિક કરો.</li>
+        <li>ક્યાં સાચવવો તે પસંદ કરો અને ફાઇલનું નવું નામ લખો (એપ આજની તારીખ સાથેનું નામ સૂચવે છે). એક નકલ <strong>પેન ડ્રાઇવ કે બીજી ડિસ્ક</strong>માં પણ સાચવો.</li>
+        <li>સંદેશની રાહ જુઓ: <strong>બેકઅપ સાચવવામાં આવ્યો અને ચકાસાયો</strong>.</li>
+        <li>આજનું સંચાલકનું યુઝરનેમ અને પાસવર્ડ યાદ રાખો. આ બેકઅપ ખોલવા તે જોઈશે.</li>
+      </ol>
+      <p>બેકઅપમાં ગ્રાહકો, EMI ખાતાં, સમયપત્રક, ચુકવણીઓ, રસીદો, વપરાશકર્તાઓ અને સેટિંગ્સ હોય છે. તમે જાતે સાચવેલી રસીદ ફાઇલો અને Excel ફાઇલો તેમાં <strong>નથી</strong> હોતી. તેને અલગથી સાચવો.</p>
+
+      <h3 id="restore-new">નવા કમ્પ્યુટરમાં રેકોર્ડ પાછા મેળવો</h3>
+      <ol class="steps">
+        <li>બેકઅપ ફાઇલ નવા કમ્પ્યુટરમાં કૉપી કરો, અથવા પેન ડ્રાઇવ લગાવો. એપ ઇન્સ્ટોલ કરો.</li>
+        <li>સ્વાગત સ્ક્રીન પર <strong>બેકઅપમાંથી રેકોર્ડ પાછા મેળવો</strong> પર ક્લિક કરો અને બેકઅપ ફાઇલ પસંદ કરો.</li>
+        <li><strong>બેકઅપ લીધો ત્યારે જે હતું તે</strong> સંચાલકનું યુઝરનેમ અને પાસવર્ડ લખો. <strong>બેકઅપ પાછો મેળવી લૉગ ઇન કરો</strong> પર ક્લિક કરો.</li>
+        <li>લૉગ ઇન કરો અને તાજેતરના ગ્રાહકો, બાકી રકમ અને ચુકવણીઓ બરાબર છે કે નહીં તે ચકાસો.</li>
+      </ol>
+
+      <h3>ચાલુ કમ્પ્યુટરમાં રેકોર્ડ પાછા મેળવો</h3>
+      <ol class="steps">
+        <li>સલામતી માટે પહેલાં નવો બેકઅપ લો.</li>
+        <li><strong>સંચાલન</strong>માં <strong>બેકઅપ પાછો મેળવો</strong> પર ક્લિક કરો. ફાઇલ પસંદ કરો અને <strong>બેકઅપ પાછો મેળવી લૉગ ઇન કરો</strong> પર ક્લિક કરો.</li>
+        <li><strong>તે બેકઅપના</strong> યુઝરનેમ અને પાસવર્ડથી લૉગ ઇન કરો.</li>
+      </ol>
+      <p>તમારા જૂના રેકોર્ડ ભૂંસાતા નથી; તે અલગથી સાચવાય છે. બેકઅપની તારીખ પછી નોંધેલું બધું ફક્ત જૂના રેકોર્ડમાં જ હોય છે.</p>
+
+      <h3>એપ અપડેટ કે ફરી ઇન્સ્ટોલ કરો</h3>
+      <ol class="steps">
+        <li>બેકઅપ લો.</li>
+        <li>એપ બંધ કરો.</li>
+        <li>નવી <strong>Setup.exe</strong> ચલાવો.</li>
+        <li>તમારા હંમેશના યુઝરનેમ અને પાસવર્ડથી લૉગ ઇન કરો. તમારા રેકોર્ડ ત્યાં જ હશે.</li>
+      </ol>
+      <p>અનઇન્સ્ટોલ કરવાથી ફક્ત એપ અને તેના શૉર્ટકટ નીકળી જાય છે. તમારા રેકોર્ડ <code>%ProgramData%&#92;DailyEMICollectionManager&#92;Data</code>માં રહે છે. નવા સંસ્કરણને રેકોર્ડ બદલવાની જરૂર હોય, તો તે પહેલાં બેકઅપ લઈને ચકાસે છે.</p>
+    </section>
+
+    <section id="troubleshooting">
+      <h2>14. સમસ્યાઓ અને ઉકેલ</h2>
+      <table>
+        <thead><tr><th scope="col">સમસ્યા</th><th scope="col">શું કરવું</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">લૉગ ઇન થઈ શકતું નથી</th><td>યુઝરનેમ અને પાસવર્ડ ચકાસો, અને Caps Lock બંધ છે તે જુઓ. બેકઅપ પાછો મેળવ્યા પછી, બેકઅપ વખતનો પાસવર્ડ વાપરો. તમારું લૉગ ઇન <strong>સક્રિય</strong> છે કે નહીં તે ચકાસવા, અથવા નવો પાસવર્ડ આપવા સંચાલકને કહો.</td></tr>
+          <tr><th scope="row">સંચાલકનો પાસવર્ડ ભૂલી ગયા</th><td>બીજા સંચાલક <strong>સંચાલન → વપરાશકર્તા ખાતાં → વપરાશકર્તાની વિગતો બદલો</strong>માં નવો પાસવર્ડ આપી શકે છે. બીજા કોઈ સંચાલક ન હોય તો, જેનો પાસવર્ડ તમને ખબર હોય તેવો બેકઅપ પાછો મેળવો.</td></tr>
+          <tr><th scope="row">દૈનિક વસૂલાતમાં ગ્રાહક દેખાતો નથી</th><td>શોધ ખાનું ખાલી કરો, તારીખ ચકાસો, અને <strong>બતાવો</strong>માં <strong>બધાં ખાતાં</strong> પસંદ કરો. <strong>ગ્રાહકો</strong> કે <strong>ધિરાણ ખાતાં</strong>માં પણ જોઈ શકો છો.</td></tr>
+          <tr><th scope="row">ચુકવણીનો ઇતિહાસ ખાલી છે</th><td>તે શરૂઆતમાં ફક્ત <strong>આજે</strong>ની ચુકવણીઓ બતાવે છે. <strong>ચુકવણી મળ્યાની તારીખ</strong>માં બીજો સમયગાળો કે <strong>બધી તારીખો</strong> પસંદ કરો.</td></tr>
+          <tr><th scope="row">રકમ સ્વીકારાતી નથી</th><td>₹ કે $ વગર ફક્ત આંકડો લખો, જેમ કે <code>150.50</code>. દશાંશ પછી વધુમાં વધુ 2 અંક રાખો. રકમ શૂન્યથી વધારે અને કુલ બાકી રકમથી વધારે ન હોવી જોઈએ.</td></tr>
+          <tr><th scope="row">ખોટી ચુકવણી સચવાઈ ગઈ</th><td>સંચાલક તેને <strong>ચુકવણીનો ઇતિહાસ</strong>માં રદ કરે, પછી સાચી ચુકવણી ફરી નોંધો. જુઓ <a href="#history">ખોટી ચુકવણી સુધારો</a>.</td></tr>
+          <tr><th scope="row">એપ રેકોર્ડ ખોલી શકતી નથી</th><td>એપની બીજી ખુલ્લી નકલ બંધ કરો અને <strong>ફરી પ્રયાસ કરો</strong> પર ક્લિક કરો. તો પણ ન ચાલે તો, તમારા IT વ્યક્તિને એપના ડેટા ફોલ્ડરની પરવાનગી ચકાસવા કહો. વિકલ્પ દેખાય તો, સારો બેકઅપ અને તેના સંચાલક લૉગ ઇન સાથે <strong>બેકઅપ પાછો મેળવો</strong> વાપરો.</td></tr>
+          <tr><th scope="row">બીજો Windows વપરાશકર્તા એપ ખોલી શકતો નથી</th><td>તમારા IT વ્યક્તિને તે Windows વપરાશકર્તાને <strong>Daily EMI Collection Operators</strong> ગ્રુપમાં ઉમેરવા કહો. પછી તે વ્યક્તિએ Windowsમાંથી સાઇન આઉટ કરીને ફરી સાઇન ઇન કરવું પડશે. તેમને એપનું પોતાનું લૉગ ઇન પણ જોઈશે.</td></tr>
+          <tr><th scope="row">બેકઅપ પાછો મેળવી શકાતો નથી</th><td>ફાઇલ આ એપથી લીધેલો બેકઅપ છે અને પેન ડ્રાઇવ જોડાયેલી છે તે ચકાસો. એપ નવું સંસ્કરણ માગે, તો પહેલાં એપ અપડેટ કરો.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</body>
+</html>

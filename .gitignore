@@ -1,0 +1,6 @@
+.tools/
+bin/
+obj/
+artifacts/publish/
+artifacts/installer-test/
+*.user

@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daily EMI Collection Manager User Guide</title>
+  <style>
+    :root { color-scheme: light; --ink: #182b30; --muted: #435c5d; --accent: #125c50; --line: #c8d9d5; --wash: #eff7f4; --mark: #c24e00 }
+    * { box-sizing: border-box }
+    body { margin: 0; color: var(--ink); background: #f7f9f8; font: 17px/1.65 "Segoe UI", system-ui, sans-serif }
+    .page { max-width: 980px; padding: 32px clamp(16px, 4vw, 48px) 64px; margin: auto }
+    header { padding: clamp(20px, 4vw, 34px); background: #143e39; color: #fff; border-radius: 14px }
+    header p { margin: .5em 0 0; color: #dbf2ec }
+    header a { color: #fff }
+    h1, h2, h3 { line-height: 1.25 }
+    h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.65rem) }
+    h2 { margin: 0 0 12px; color: var(--accent); font-size: 1.6rem }
+    h3 { margin: 1.6em 0 .4em; font-size: 1.2rem }
+    p { margin: .65em 0 }
+    a { color: var(--accent); text-underline-offset: .15em }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+    nav { margin: 20px 0; padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--wash) }
+    nav p { margin: 0 0 .4em }
+    nav ol { columns: 2; column-gap: 28px; margin: 0; padding-left: 1.6em }
+    nav li { break-inside: avoid }
+    section { margin: 26px 0; padding: 22px 24px; border: 1px solid var(--line); border-radius: 10px; background: #fff }
+    li + li { margin-top: .4em }
+    ul, ol { padding-left: 1.5em }
+    table { width: 100%; margin: 12px 0; border-collapse: collapse }
+    th, td { padding: 8px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top }
+    th { background: var(--wash) }
+    th[scope="row"] { width: 28% }
+    td.yes { color: #146c2e; font-weight: 600 }
+    td.no { color: #8a8f8f }
+    code { overflow-wrap: anywhere; font-size: .92em; background: #edf3f1; padding: .12em .23em }
+    .where { display: inline-block; margin: 4px 0 8px; padding: 4px 12px; border-radius: 999px; background: var(--wash); border: 1px solid var(--line); font-size: .95em }
+    .where b { color: var(--accent) }
+    .note, .tip, .warn { margin: 14px 0; padding: 10px 14px; border-left: 4px solid var(--accent); background: var(--wash) }
+    .warn { border-color: var(--mark); background: #fff4ec }
+    .note p:first-child, .tip p:first-child, .warn p:first-child { margin-top: 0 }
+    .num { display: inline-block; min-width: 1.5em; height: 1.5em; margin-right: .25em; border-radius: 50%; background: var(--mark); color: #fff;
+      font-size: .8em; font-weight: 700; line-height: 1.5em; text-align: center; vertical-align: .1em }
+    .stepbox { display: inline-block; min-width: 1.6em; height: 1.6em; border-radius: 5px; background: var(--accent); color: #fff;
+      font-size: .85em; font-weight: 700; line-height: 1.6em; text-align: center }
+    ol.steps { list-style: none; padding-left: 0; counter-reset: step }
+    ol.steps > li { position: relative; padding-left: 2.6em; counter-increment: step }
+    ol.steps > li + li { margin-top: .8em }
+    ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: .1em; width: 1.75em; height: 1.75em; border-radius: 6px;
+      background: var(--accent); color: #fff; font-weight: 700; font-size: .95em; line-height: 1.75em; text-align: center }
+    .routine { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 14px 0; padding: 0; list-style: none; counter-reset: r }
+    .routine li { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--wash); counter-increment: r }
+    .routine li::before { content: counter(r); display: block; width: 1.8em; height: 1.8em; margin-bottom: 6px; border-radius: 50%; background: var(--accent);
+      color: #fff; font-weight: 700; line-height: 1.8em; text-align: center }
+    .routine strong { display: block }
+    figure { margin: 12px 0 18px }
+    figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 2px 10px rgba(20, 62, 57, .12) }
+    figure.small img { max-width: 480px }
+    figure.tiny img { max-width: 280px }
+    figcaption { margin-top: 6px; color: var(--muted); font-size: .92em }
+    .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start }
+    @media (max-width: 620px) {
+      .page { padding-top: 16px }
+      nav ol { columns: 1 }
+      section { padding: 15px }
+    }
+    @page { size: A4; margin: 14mm 12mm }
+    @media print {
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact }
+      section { break-before: page }
+      body, header, nav, section, th, code, .routine li { background: #fff }
+      .page, header, section { padding: 0; max-width: none; border: 0 }
+      body, header, header p, header a, h2, a { color: #000 }
+      header { border-bottom: 1px solid #777; padding-bottom: 10px }
+      h2, h3 { break-after: avoid }
+      tr, figure, ol.steps > li { break-inside: avoid }
+      figure img { box-shadow: none }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Daily EMI Collection Manager</h1>
+    <p>User guide · Version <span id="application-version">1.5.0</span></p>
+    <p>A simple, picture-by-picture guide. It shows how to give a loan, collect the daily EMI, print a receipt, see who has not paid, and keep your records safe.</p>
+    <p lang="gu">ગુજરાતીમાં વાંચો: <a href="User-Guide.gu.html">ગુજરાતી માર્ગદર્શિકા</a></p>
+  </header>
+
+  <nav aria-label="Guide contents">
+    <p><strong>Contents</strong></p>
+    <ol>
+      <li><a href="#how">How to read this guide</a></li>
+      <li><a href="#routine">Quick start: your daily routine</a></li>
+      <li><a href="#install">Install and first-time setup</a></li>
+      <li><a href="#signin">Sign in and the main menu</a></li>
+      <li><a href="#customers">Add a customer</a></li>
+      <li><a href="#accounts">Give a loan (EMI account)</a></li>
+      <li><a href="#payments">Collect a payment</a></li>
+      <li><a href="#collections">Understand the Daily Collection screen</a></li>
+      <li><a href="#history">See payments by date</a></li>
+      <li><a href="#reports">Overdue list and reports</a></li>
+      <li><a href="#preferences">Language, dark mode, and password</a></li>
+      <li><a href="#administration">Settings, staff, and extra fields</a></li>
+      <li><a href="#backup">Backup, restore, and update</a></li>
+      <li><a href="#troubleshooting">Problems and answers</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section id="how">
+      <h2>1. How to read this guide</h2>
+      <ul>
+        <li><span class="stepbox">1</span> <strong>Green squares</strong> are the steps. Do them in order.</li>
+        <li><span class="num">1</span> <strong>Orange circles</strong> in a picture show <em>what to click or fill in</em>. The text tells you which circle to look at.</li>
+        <li><span class="where"><b>Where:</b> Menu → Customers</span> tells you which screen to open first. The <strong>menu</strong> is the dark green bar on the left side of the app.</li>
+      </ul>
+      <p>The app works <strong>without internet</strong>. All your records stay on this computer. The names and amounts in the pictures are examples only.</p>
+      <h3>Words you will see</h3>
+      <table>
+        <tbody>
+          <tr><th scope="row">EMI</th><td>The small amount the customer pays back <strong>every day</strong>.</td></tr>
+          <tr><th scope="row">EMI account</th><td>One loan given to one customer, with its own account number. One customer can have more than one.</td></tr>
+          <tr><th scope="row">Amount given</th><td>The loan amount you gave. The customer pays back exactly this amount.</td></tr>
+          <tr><th scope="row">Pending</th><td>Money due <strong>today</strong> and not paid yet.</td></tr>
+          <tr><th scope="row">Overdue</th><td>Money from an <strong>earlier day</strong> that is still not paid.</td></tr>
+          <tr><th scope="row">Outstanding</th><td><strong>All</strong> the money still to be paid, including future days.</td></tr>
+          <tr><th scope="row">Reverse a payment</th><td>Cancel a payment that was entered by mistake.</td></tr>
+        </tbody>
+      </table>
+      <h3>Who can do what</h3>
+      <p>There are two kinds of login. The <strong>Administrator</strong> is the owner or manager. A <strong>Collector</strong> is a staff member.</p>
+      <table>
+        <thead><tr><th scope="col">Task</th><th scope="col">Administrator</th><th scope="col">Collector</th></tr></thead>
+        <tbody>
+          <tr><td>Add customers, give loans, collect payments</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+          <tr><td>See Overdue and Payment history, view receipts</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+          <tr><td>Change own language, look, and password</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+          <tr><td>Reverse (cancel) a payment</td><td class="yes">Yes</td><td class="no">No</td></tr>
+          <tr><td>All Customer Report, Excel, printing</td><td class="yes">Yes</td><td class="no">No</td></tr>
+          <tr><td>Backup and restore</td><td class="yes">Yes</td><td class="no">No</td></tr>
+          <tr><td>Add staff, business settings, extra fields</td><td class="yes">Yes</td><td class="no">No</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="routine">
+      <h2>2. Quick start: your daily routine</h2>
+      <p>Most days, you only need these four things:</p>
+      <ol class="routine">
+        <li><strong>Sign in</strong> Open the app and type your username and password. <a href="#signin">How</a></li>
+        <li><strong>Collect payments</strong> On <em>Daily Collection</em>, click <em>Collect Payment</em> next to each customer who pays. <a href="#payments">How</a></li>
+        <li><strong>Check today’s total</strong> Open <em>Payment history</em>. It shows today’s payments and total. <a href="#history">How</a></li>
+        <li><strong>Back up</strong> (Administrator) <em>Administration → Backup Now</em>, saved to a pen drive. <a href="#backup">How</a></li>
+      </ol>
+      <p>When you give a new loan, first <a href="#customers">add the customer</a> (if they are new), then <a href="#accounts">create an EMI account</a>.</p>
+    </section>
+
+    <section id="install">
+      <h2>3. Install and first-time setup</h2>
+      <p>You need a 64-bit PC with Windows 10 (build 19041 or later) or Windows 11. Nothing else needs to be installed.</p>
+      <h3>Install the app</h3>
+      <ol class="steps">
+        <li>Double-click <strong>Setup.exe</strong>. If Windows asks “Do you want to allow this app to make changes?”, click <strong>Yes</strong>. On an office PC, your IT person may need to approve it.</li>
+        <li>Tick the box if you want a desktop shortcut. Keep <strong>Launch Application</strong> ticked and click <strong>Finish</strong>.</li>
+        <li>Next time, open it from the Start menu: <strong>Daily EMI Collection Manager</strong>. This guide is also in Start: <strong>Daily EMI Collection Manager → User Guide</strong>.</li>
+      </ol>
+
+      <h3>Set up your business (only once)</h3>
+      <ol class="steps">
+        <li>The <strong>Welcome</strong> screen opens. Choose your <strong>Language</strong>: English or <span lang="gu">ગુજરાતી</span>. Then click <span class="num">1</span> <strong>Set Up My Business</strong>.
+          <figure>
+            <img src="images/01-welcome.png" alt="Welcome screen with Set Up My Business and Restore from Backup buttons" width="964" height="581" />
+            <figcaption>Moving from an old PC? Click <span class="num">2</span> Restore from Backup instead. See <a href="#restore-new">Restore on a new PC</a>.</figcaption>
+          </figure>
+        </li>
+        <li>Type your <strong>Business name</strong> and click <span class="num">1</span> <strong>Continue</strong>. This name is printed on every receipt.
+          <figure>
+            <img src="images/02-setup-business.png" alt="Step 1 of 3: Business name and Continue" width="964" height="581" />
+          </figure>
+        </li>
+        <li>Create <strong>your own login</strong>: a username and a password of <strong>at least 10 characters</strong>. Type the password twice, then click <span class="num">1</span> <strong>Continue</strong>.
+          <figure>
+            <img src="images/03-setup-admin.png" alt="Step 2 of 3: administrator username and password" width="964" height="581" />
+          </figure>
+          <div class="warn"><p><strong>Write down this username and password and keep them safe.</strong> You need them every day, and also to restore a backup. Nobody can recover a lost password for you.</p></div>
+        </li>
+        <li>Add your <strong>first customer</strong>: name, mobile number, and address. Notes are optional. Click <span class="num">1</span> <strong>Finish Setup</strong>.
+          <figure>
+            <img src="images/04-setup-customer.png" alt="Step 3 of 3: first customer's details and Finish Setup" width="964" height="581" />
+          </figure>
+        </li>
+      </ol>
+      <p>Done! The app opens the <strong>Daily Collection</strong> screen. Next, <a href="#accounts">give this customer a loan</a>.</p>
+    </section>
+
+    <section id="signin">
+      <h2>4. Sign in and the main menu</h2>
+      <ol class="steps">
+        <li>Open the app. Type your <strong>Username</strong> and <strong>Password</strong>.</li>
+        <li>Click <span class="num">1</span> <strong>Sign in</strong>.
+          <figure>
+            <img src="images/05-sign-in.png" alt="Sign in screen with Username, Password and Sign in" width="1224" height="681" />
+          </figure>
+        </li>
+      </ol>
+
+      <h3>The menu on the left</h3>
+      <div class="pair">
+        <figure class="tiny">
+          <img src="images/06b-menu.png" alt="Left menu with eight numbered items" width="222" height="441" />
+          <figcaption>The menu. Items 6 and 7 are shown only to an Administrator.</figcaption>
+        </figure>
+        <table>
+          <tbody>
+            <tr><td><span class="num">1</span> <strong>Daily Collection</strong></td><td>Who must pay today. Collect payments here. <em>Your main screen.</em></td></tr>
+            <tr><td><span class="num">2</span> <strong>Overdue</strong></td><td>Customers who missed payments.</td></tr>
+            <tr><td><span class="num">3</span> <strong>Customers</strong></td><td>Add or change customer details.</td></tr>
+            <tr><td><span class="num">4</span> <strong>Finance accounts</strong></td><td>Give a loan, see its schedule, change the daily EMI.</td></tr>
+            <tr><td><span class="num">5</span> <strong>Payment history</strong></td><td>Payments by date, receipts, and corrections.</td></tr>
+            <tr><td><span class="num">6</span> <strong>All Customer Report</strong></td><td>Full report, Excel, and printing.</td></tr>
+            <tr><td><span class="num">7</span> <strong>Administration</strong></td><td>Backup, staff logins, and business settings.</td></tr>
+            <tr><td><span class="num">8</span> <strong>Profile Settings</strong></td><td>Your language, light or dark look, and password.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>At the bottom left you see your username and role, <strong>Quick language</strong> (switch English / <span lang="gu">ગુજરાતી</span> any time), and <strong>Sign out</strong>.</p>
+      <div class="tip"><p><strong>Tip:</strong> On a shared computer, always click <strong>Sign out</strong> when you finish.</p></div>
+    </section>
+
+    <section id="customers">
+      <h2>5. Add a customer</h2>
+      <p class="where"><b>Where:</b> Menu → Customers</p>
+      <ol class="steps">
+        <li>Click <strong>Customers</strong> in the menu, then click <span class="num">1</span> <strong>Add customer</strong>.
+          <figure>
+            <img src="images/10-customers.png" alt="Customers screen with Add customer and Edit customer buttons" width="1224" height="681" />
+          </figure>
+        </li>
+        <li>Type the customer’s <strong>name</strong>, <strong>mobile number</strong>, and <strong>address</strong>. Notes are optional. If your business uses extra fields (for example Guarantor name), fill them in too.</li>
+        <li>Click <span class="num">1</span> <strong>Save customer</strong>.
+          <figure class="small">
+            <img src="images/11-add-customer.png" alt="Add customer form" width="534" height="530" />
+          </figure>
+        </li>
+      </ol>
+      <h3>Change a customer’s details</h3>
+      <p>Click the customer’s row, then click <span class="num">2</span> <strong>Edit customer</strong> (see the first picture). Change the details and save.</p>
+      <h3>See or change extra details</h3>
+      <p>Click the customer’s row, then click <strong>Custom fields</strong>. Change the values and click <span class="num">1</span> <strong>Save</strong>.</p>
+      <figure class="small">
+        <img src="images/10b-customer-custom-fields.png" alt="Custom fields window for a customer showing Guarantor name and Area" width="534" height="263" />
+        <figcaption>Example extra fields: Guarantor name and Area. Your administrator decides which extra fields exist.</figcaption>
+      </figure>
+    </section>
+
+    <section id="accounts">
+      <h2>6. Give a loan (EMI account)</h2>
+      <p>Each time you give money to a customer, create an <strong>EMI account</strong>. The app works out every day’s instalment for you.</p>
+      <p class="where"><b>Where:</b> Menu → Finance accounts</p>
+      <figure>
+        <img src="images/12-finance-accounts.png" alt="Finance accounts screen with numbered buttons" width="1224" height="681" />
+        <figcaption>Buttons on this screen: <span class="num">1</span> new loan, <span class="num">2</span> day-by-day schedule, <span class="num">3</span> change the daily EMI, <span class="num">4</span> take a payment.</figcaption>
+      </figure>
+
+      <h3>Create a new EMI account</h3>
+      <ol class="steps">
+        <li>Click <strong>Set Up EMI Account</strong>.</li>
+        <li>Choose the <strong>Customer</strong>. Type a new <strong>Account number</strong>. Every account number must be different, for example <code>AC-101</code>, <code>AC-102</code>, <code>AC-103</code>.</li>
+        <li><span class="num">1</span> Type the <strong>Amount given</strong> (the loan amount). Type only the number, for example <code>25000</code>.</li>
+        <li>Check the two dates:
+          <ul>
+            <li><strong>Disbursement date</strong> – the day you gave the money. Today or an earlier day.</li>
+            <li><strong>First due date</strong> – the first day the customer pays. Not before the disbursement date.</li>
+          </ul>
+        </li>
+        <li><span class="num">2</span> <strong>Daily EMI</strong> is filled in for you as <strong>1%</strong> of the amount given. For ₹25,000 it is ₹250.00 a day. You can type a different amount.</li>
+        <li>Click <span class="num">3</span> <strong>Preview Schedule</strong> to check every day’s amount. Click <strong>Done</strong> to close the preview.</li>
+        <li>Click <span class="num">4</span> <strong>Save EMI Account</strong>.</li>
+      </ol>
+      <div class="pair">
+        <figure>
+          <img src="images/13-setup-emi.png" alt="Set Up EMI Account form" width="534" height="606" />
+          <figcaption>Set Up EMI Account.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/13b-preview-schedule.png" alt="Preview Schedule window listing due dates and amounts" width="604" height="540" />
+          <figcaption>Preview Schedule: number of days, total, and each day’s amount.</figcaption>
+        </figure>
+      </div>
+      <div class="note">
+        <p><strong>How the daily schedule works</strong></p>
+        <ul>
+          <li>The customer pays back exactly the <strong>amount given</strong>. The app does not add interest.</li>
+          <li>One instalment <strong>every day</strong>, including Saturday and Sunday.</li>
+          <li>The last day can be smaller, so the total is exact. Example: ₹1,000 at ₹300 a day = ₹300, ₹300, ₹300, ₹100.</li>
+          <li>Each day’s amount becomes due by itself, even on days the app is not opened.</li>
+        </ul>
+      </div>
+
+      <h3>See the day-by-day schedule</h3>
+      <p>Click the account’s row, then click <strong>EMI schedule</strong>. For each day you see what was due, what is paid, and what is still left.</p>
+      <figure class="small">
+        <img src="images/14-emi-schedule.png" alt="EMI schedule table" width="594" height="506" />
+      </figure>
+
+      <h3>Change the daily EMI of a running loan</h3>
+      <ol class="steps">
+        <li>Click the account’s row, then click <strong>Change Daily EMI</strong>.</li>
+        <li><span class="num">1</span> Type the new <strong>Daily EMI</strong>.</li>
+        <li><span class="num">2</span> Choose the <strong>Requested start date</strong> (today or later).</li>
+        <li>Click <span class="num">3</span> <strong>Preview Schedule</strong> to check, then <span class="num">4</span> <strong>Save Daily EMI</strong>.</li>
+      </ol>
+      <figure class="small">
+        <img src="images/12b-change-emi.png" alt="Change Daily EMI form" width="534" height="393" />
+      </figure>
+      <p>Past days and days already paid keep their old amount. If the customer paid in advance, the new amount may start a little later than the date you chose. The total to pay does not change.</p>
+    </section>
+
+    <section id="payments">
+      <h2>7. Collect a payment</h2>
+      <p class="where"><b>Where:</b> Menu → Daily Collection</p>
+      <ol class="steps">
+        <li><span class="num">1</span> Find the customer. Type part of their <strong>name</strong>, <strong>mobile number</strong>, or <strong>account number</strong> in the search box. The list filters as you type.</li>
+        <li>Click <span class="num">4</span> <strong>Collect Payment</strong> on that customer’s row.
+          <figure>
+            <img src="images/07-collection-search.png" alt="Daily Collection with search box, Show list, Collection date and Collect Payment" width="1224" height="681" />
+            <figcaption><span class="num">1</span> Search, <span class="num">2</span> Show list, <span class="num">3</span> Collection date, <span class="num">4</span> Collect Payment.</figcaption>
+          </figure>
+        </li>
+        <li>Check the customer’s name and account number at the top of the form.</li>
+        <li><span class="num">1</span> <strong>Amount received</strong> already shows the amount due. If the customer paid a different amount, change it.</li>
+        <li><span class="num">2</span> Choose how they paid: <strong>Cash</strong>, <strong>UPI</strong>, <strong>Bank transfer</strong>, or <strong>Other</strong>. You can type a UPI or bank reference number (optional).</li>
+        <li>Click <span class="num">3</span> <strong>Save Payment</strong>.
+          <figure class="small">
+            <img src="images/08-record-payment.png" alt="Record Payment form" width="454" height="386" />
+          </figure>
+        </li>
+        <li>The receipt appears with the <strong>Updated Outstanding</strong> amount. Click <span class="num">1</span> <strong>Save receipt</strong> to save it as a text file (to print or share), or <span class="num">2</span> <strong>Done</strong>.
+          <figure class="small">
+            <img src="images/09-payment-saved.png" alt="Payment Saved window with receipt" width="454" height="394" />
+          </figure>
+        </li>
+      </ol>
+      <div class="note">
+        <p><strong>Good to know</strong></p>
+        <ul>
+          <li>A payment is always saved with <strong>today’s date</strong>.</li>
+          <li>Money pays the <strong>oldest unpaid day first</strong>, then the next day.</li>
+          <li><strong>Part payment</strong> is fine. The rest stays due.</li>
+          <li><strong>Advance payment:</strong> if the customer has nothing due today, set <strong>Show</strong> to <strong>All accounts</strong> to find them. They can pay up to their full outstanding amount.</li>
+          <li>When everything is paid, the account <strong>closes by itself</strong>.</li>
+          <li>You can also take a payment from <strong>Finance accounts</strong>: click the row, then <strong>Record Payment</strong>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="collections">
+      <h2>8. Understand the Daily Collection screen</h2>
+      <p>This screen opens after sign-in. The date at the top is today’s date (Indian time).</p>
+      <figure>
+        <img src="images/06-daily-collection.png" alt="Daily Collection screen with four total boxes and the list of customers to collect from" width="1224" height="681" />
+        <figcaption>The whole screen: totals at the top, filters in the middle, customers below.</figcaption>
+      </figure>
+      <p>The four boxes at the top:</p>
+      <figure>
+        <img src="images/06c-totals.png" alt="The four total boxes: Today's Pending, Previous Overdue, Total to Collect, Total Outstanding" width="714" height="101" />
+      </figure>
+      <table>
+        <thead><tr><th scope="col">Box</th><th scope="col">What it means</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Today’s Pending</th><td>Today’s instalments not paid yet.</td></tr>
+          <tr><th scope="row">Previous Overdue</th><td>Instalments from earlier days still not paid.</td></tr>
+          <tr><th scope="row">Total to Collect</th><td>Today’s Pending + Previous Overdue. <strong>This is what you should collect now.</strong></td></tr>
+          <tr><th scope="row">Total Outstanding</th><td>Everything still to be paid, including future days.</td></tr>
+        </tbody>
+      </table>
+      <p>These totals are for the whole business. The search box and the Show list only change the rows in the table below.</p>
+
+      <h3>The “Show” list</h3>
+      <table>
+        <tbody>
+          <tr><th scope="row">Pending</th><td>Customers who must pay something up to today. <em>Normal choice.</em></td></tr>
+          <tr><th scope="row">Overdue</th><td>Customers who missed earlier days.</td></tr>
+          <tr><th scope="row">Collected</th><td>Customers who paid on this date.</td></tr>
+          <tr><th scope="row">All accounts</th><td>Everyone, including customers with nothing due today or fully paid.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Look back at a past day</h3>
+      <ol class="steps">
+        <li>Pick a date in <span class="num">1</span> <strong>Collection date</strong>. The screen shows how things were at the end of that day. The first box changes to <strong>Selected Day Pending</strong>.</li>
+        <li>The <strong>Later payment</strong> column shows when a missed amount was paid afterwards.</li>
+        <li>Click <span class="num">2</span> <strong>Back to today</strong> to return.</li>
+      </ol>
+      <figure>
+        <img src="images/07b-past-day.png" alt="Daily Collection showing a past date with Later payment column and Back to today button" width="1224" height="681" />
+      </figure>
+    </section>
+
+    <section id="history">
+      <h2>9. See payments by date</h2>
+      <p class="where"><b>Where:</b> Menu → Payment history</p>
+      <p>This screen lists the payments you received. When you open it, it shows <strong>today’s payments</strong>. The two boxes at the top show <strong>how many payments</strong> and the <strong>total amount collected</strong> for the dates you choose. Reversed (cancelled) payments are not counted.</p>
+      <figure>
+        <img src="images/16-payment-history.png" alt="Payment history with Collected date set to Today, totals and buttons" width="1224" height="681" />
+        <figcaption><span class="num">1</span> Collected date, <span class="num">2</span> View receipt, <span class="num">3</span> Reverse payment (Administrator only).</figcaption>
+      </figure>
+
+      <h3>Choose a period</h3>
+      <p>Open <span class="num">1</span> <strong>Collected date</strong> and pick one. The list changes at once, and the dates shown appear next to it.</p>
+      <table>
+        <tbody>
+          <tr><th scope="row">Today</th><td>Payments received today. <em>This is selected when you open the screen.</em></td></tr>
+          <tr><th scope="row">Yesterday</th><td>Payments received yesterday.</td></tr>
+          <tr><th scope="row">Last 7 days</th><td>Today and the 6 days before.</td></tr>
+          <tr><th scope="row">This month</th><td>From the 1st of this month to today.</td></tr>
+          <tr><th scope="row">Last month</th><td>The whole of last month.</td></tr>
+          <tr><th scope="row">All dates</th><td>Every payment ever recorded.</td></tr>
+          <tr><th scope="row">Custom range</th><td>Any dates you choose (see below).</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Choose your own From and To dates</h3>
+      <ol class="steps">
+        <li>In <span class="num">1</span> <strong>Collected date</strong>, choose <strong>Custom range</strong>.</li>
+        <li>Pick the first day in <span class="num">2</span> <strong>From</strong>.</li>
+        <li>Pick the last day in <span class="num">3</span> <strong>To</strong>. It must be the same day as From or later.</li>
+        <li>Click <span class="num">4</span> <strong>Apply Filters</strong>.</li>
+      </ol>
+      <figure>
+        <img src="images/16b-payment-custom-range.png" alt="Payment history with Custom range, From and To dates and Apply Filters" width="1224" height="681" />
+      </figure>
+      <div class="tip"><p><strong>Tip:</strong> Each time you sign in, the period goes back to <strong>Today</strong>.</p></div>
+
+      <h3>See a receipt again</h3>
+      <p>Click the payment’s row, then click <strong>View receipt</strong>. Click <span class="num">1</span> <strong>Save receipt</strong> if you want a copy as a file.</p>
+      <figure class="small">
+        <img src="images/16c-receipt.png" alt="Receipt window" width="454" height="310" />
+      </figure>
+
+      <h3>Fix a wrong payment (Administrator)</h3>
+      <ol class="steps">
+        <li>Click the wrong payment’s row and click <strong>Reverse payment</strong>.</li>
+        <li><span class="num">1</span> Type the <strong>Reason</strong>, for example “Wrong amount typed”.</li>
+        <li>Click <span class="num">2</span> <strong>Reverse payment</strong>. The payment is marked <strong>Reversed</strong> and the customer’s balance goes back up.</li>
+        <li>Record the correct payment again from <a href="#payments">Daily Collection</a>.</li>
+      </ol>
+      <figure class="small">
+        <img src="images/16d-reverse-payment.png" alt="Reverse payment window with Reason" width="454" height="197" />
+      </figure>
+    </section>
+
+    <section id="reports">
+      <h2>10. Overdue list and reports</h2>
+      <h3>Who has missed payments?</h3>
+      <p class="where"><b>Where:</b> Menu → Overdue</p>
+      <p>You see each customer who owes money from earlier days: how much, their oldest unpaid date, and how many days late. An amount becomes overdue the day <em>after</em> it was due.</p>
+      <ol class="steps">
+        <li>Click a customer’s row.</li>
+        <li>Click <span class="num">1</span> <strong>View overdue accounts</strong> to see which days are unpaid.</li>
+      </ol>
+      <div class="pair">
+        <figure>
+          <img src="images/15-overdue.png" alt="Overdue screen" width="1224" height="681" />
+          <figcaption>Overdue list.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/15b-overdue-details.png" alt="Overdue accounts details window" width="674" height="332" />
+          <figcaption>Details for one customer.</figcaption>
+        </figure>
+      </div>
+
+      <h3>Full report, Excel, and printing (Administrator)</h3>
+      <p class="where"><b>Where:</b> Menu → All Customer Report</p>
+      <ol class="steps">
+        <li>Set <strong>Payments from</strong> – show payments starting from this date.</li>
+        <li>Set <strong>Balances through</strong> – work out balances and overdue amounts up to this date.</li>
+        <li>Choose an <strong>Account status</strong>: All, Open, Closed, or Overdue.</li>
+        <li>Click <span class="num">1</span> <strong>Apply Filters</strong>.</li>
+        <li>Look at the tabs: <strong>Customers</strong>, <strong>Finance accounts</strong>, and <strong>Payment history</strong>.</li>
+        <li>Click <span class="num">2</span> <strong>Export to Excel</strong> to save an Excel file, or <span class="num">3</span> <strong>Print Report</strong> to print.</li>
+      </ol>
+      <figure>
+        <img src="images/17-report.png" alt="All Customer Report with filters and export buttons" width="1224" height="681" />
+      </figure>
+    </section>
+
+    <section id="preferences">
+      <h2>11. Language, dark mode, and password</h2>
+      <p class="where"><b>Where:</b> Menu → Profile Settings</p>
+      <ol class="steps">
+        <li><span class="num">1</span> <strong>Language</strong>: choose English or <span lang="gu">ગુજરાતી</span>.</li>
+        <li><span class="num">2</span> <strong>Appearance</strong>: choose Light mode or Dark mode.</li>
+        <li>Click <span class="num">3</span> <strong>Save preferences</strong>. These choices are only for your login.</li>
+      </ol>
+      <figure>
+        <img src="images/21-profile.png" alt="Profile Settings with Language, Appearance, Save preferences and Change password" width="1224" height="681" />
+      </figure>
+      <figure>
+        <img src="images/22-gujarati.png" alt="Daily Collection screen shown in Gujarati" width="1224" height="681" />
+        <figcaption>The same Daily Collection screen in <span lang="gu">ગુજરાતી</span>.</figcaption>
+      </figure>
+      <h3>Change your password</h3>
+      <ol class="steps">
+        <li>Click <span class="num">4</span> <strong>Change password</strong> (see the Profile Settings picture).</li>
+        <li>Type your <strong>current</strong> password, then the <strong>new</strong> password (10 to 256 characters) two times.</li>
+        <li>Click <span class="num">1</span> <strong>Change password</strong>.</li>
+      </ol>
+      <figure class="small">
+        <img src="images/21b-change-password.png" alt="Change password window" width="454" height="330" />
+      </figure>
+    </section>
+
+    <section id="administration">
+      <h2>12. Settings, staff, and extra fields</h2>
+      <p>Only an <strong>Administrator</strong> sees these.</p>
+      <p class="where"><b>Where:</b> Menu → Administration</p>
+      <figure>
+        <img src="images/18-administration.png" alt="Administration screen with numbered buttons" width="1224" height="681" />
+        <figcaption><span class="num">1</span> Backup Now, <span class="num">2</span> Restore Backup, <span class="num">3</span> Add user, <span class="num">4</span> Business settings, <span class="num">5</span> User accounts. The <strong>Audit history</strong> tab lists every change and who made it.</figcaption>
+      </figure>
+
+      <h3>Business name and currency</h3>
+      <ol class="steps">
+        <li>Click <strong>Business settings</strong>.</li>
+        <li>Change <strong>Business name for receipts</strong> or the <strong>Business currency</strong>.</li>
+        <li>Click <span class="num">1</span> <strong>Save settings</strong>.</li>
+      </ol>
+      <figure class="small">
+        <img src="images/19-business-settings.png" alt="Business settings form" width="454" height="310" />
+      </figure>
+      <div class="warn"><p><strong>Careful when changing currency.</strong> Only the symbol changes, not the numbers. For example, ₹100 becomes $100. The new currency is used everywhere, for everyone. Old receipts still show the currency they were made in.</p></div>
+
+      <h3>Add a staff login</h3>
+      <ol class="steps">
+        <li>Click <strong>Add user</strong>.</li>
+        <li>Type a <strong>Username</strong>. Choose the <span class="num">1</span> <strong>Role</strong>: <strong>Collector</strong> for staff, <strong>Administrator</strong> for owners and managers.</li>
+        <li>Type a password two times. Click <span class="num">2</span> <strong>Create user</strong>.</li>
+        <li>Give the username and password to the staff member. They can change the password later in Profile Settings.</li>
+      </ol>
+      <figure class="small">
+        <img src="images/20-add-user.png" alt="Add user form" width="454" height="397" />
+      </figure>
+
+      <h3>Change, reset, or stop a staff login</h3>
+      <ol class="steps">
+        <li>Click <strong>User accounts</strong>. Click the user’s row and click <span class="num">1</span> <strong>Edit user</strong>.</li>
+        <li>Change the <span class="num">1</span> <strong>Role</strong>, or type a new password in <strong>Reset password</strong> if they forgot it.</li>
+        <li>To stop someone from signing in (for example, when they leave), untick <span class="num">2</span> <strong>Active</strong>.</li>
+        <li>Click <span class="num">3</span> <strong>Save</strong>.</li>
+      </ol>
+      <div class="pair">
+        <figure>
+          <img src="images/18b-user-accounts.png" alt="User accounts list with Edit user button" width="454" height="242" />
+          <figcaption>User accounts.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/18c-edit-user.png" alt="Edit user with Role, Active and Save" width="454" height="306" />
+          <figcaption>Edit user.</figcaption>
+        </figure>
+      </div>
+      <div class="warn"><p>Do not untick <strong>Active</strong> on your own administrator login.</p></div>
+
+      <h3>Extra fields (custom fields)</h3>
+      <p>Extra fields let you keep more information, for example a guarantor’s name, a customer’s area, or a vehicle number.</p>
+      <ol class="steps">
+        <li>Click <strong>Custom field settings</strong>. (Or click <strong>Configure fields</strong> at the top right of any screen.)</li>
+        <li>In <span class="num">1</span> <strong>Form</strong>, choose the screen where the field should appear, for example Customer.</li>
+        <li>Click <span class="num">2</span> <strong>Add custom field</strong>.
+          <figure>
+            <img src="images/18d-custom-field-settings.png" alt="Custom field settings window" width="724" height="319" />
+          </figure>
+        </li>
+        <li>Type the <span class="num">1</span> <strong>Field name</strong> and choose the <span class="num">2</span> <strong>Field type</strong>:
+          <ul>
+            <li><strong>Text</strong> – words, like a name.</li>
+            <li><strong>Integer</strong> – whole numbers.</li>
+            <li><strong>Decimal</strong> – numbers with decimals.</li>
+            <li><strong>Percentage</strong> – a percent value.</li>
+            <li><strong>Picklist</strong> – choose from a fixed list, like Area.</li>
+            <li><strong>Dependent Picklist</strong> – a list whose choices depend on another list, like Village depending on Taluka.</li>
+          </ul>
+        </li>
+        <li>Tick <strong>Required</strong> if it must always be filled in. Keep <strong>Active</strong> ticked. Click <span class="num">3</span> <strong>Save field</strong>.
+          <figure class="small">
+            <img src="images/18e-add-custom-field.png" alt="Add custom field form" width="454" height="481" />
+          </figure>
+        </li>
+        <li>For a <strong>Picklist</strong>: click the field in the list, click <span class="num">3</span> <strong>Picklist options</strong>, then <strong>Add picklist option</strong> for each choice.</li>
+      </ol>
+      <p><strong>Dependent picklist:</strong> first make the main list (for example Taluka) on the same form. Then make the dependent field and choose the main list as <strong>Parent picklist</strong>. When you add each option, choose which main option it belongs to.</p>
+      <p>To fill in extra fields, click a row on that screen and click <strong>Custom fields</strong>. Making a field inactive hides it from new entries, but old values stay visible.</p>
+      <table>
+        <thead><tr><th scope="col">Screen</th><th scope="col">The extra values are saved for…</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Customers, Finance accounts</th><td>Each customer or account. You can also fill them in when adding.</td></tr>
+          <tr><th scope="row">Daily Collection</th><td>The selected account on the selected date.</td></tr>
+          <tr><th scope="row">Overdue</th><td>The selected customer.</td></tr>
+          <tr><th scope="row">Payment history</th><td>The selected payment. Also shown on the payment form.</td></tr>
+          <tr><th scope="row">All Customer Report</th><td>The dates and status currently selected.</td></tr>
+          <tr><th scope="row">Administration</th><td>The whole business.</td></tr>
+          <tr><th scope="row">Profile Settings</th><td>The signed-in user.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="backup">
+      <h2>13. Backup, restore, and update</h2>
+      <div class="warn"><p><strong>Make a backup often – every day is best.</strong> If the computer breaks, is stolen, or the disk fails, a backup is the only way to get your records back.</p></div>
+
+      <h3>Make a backup</h3>
+      <p class="where"><b>Where:</b> Menu → Administration → Backup Now</p>
+      <ol class="steps">
+        <li>Sign in as an administrator. Open <strong>Administration</strong> and click <strong>Backup Now</strong>.</li>
+        <li>Choose where to save it, and type a new file name (the app suggests one with today’s date). Save a copy on a <strong>pen drive or another disk</strong> too.</li>
+        <li>Wait for the message: <strong>Backup saved and checked</strong>.</li>
+        <li>Remember today’s administrator username and password. You will need them to open this backup.</li>
+      </ol>
+      <p>A backup contains customers, EMI accounts, schedules, payments, receipts, users, and settings. Receipt files and Excel files you saved yourself are <strong>not</strong> inside it. Keep those separately.</p>
+
+      <h3 id="restore-new">Restore on a new PC</h3>
+      <ol class="steps">
+        <li>Copy the backup file to the new PC, or plug in the pen drive. Install the app.</li>
+        <li>On the Welcome screen, click <strong>Restore from Backup</strong> and choose the backup file.</li>
+        <li>Type the administrator username and password <strong>that were used when the backup was made</strong>. Click <strong>Restore and Sign In</strong>.</li>
+        <li>Sign in and check that recent customers, balances, and payments are correct.</li>
+      </ol>
+
+      <h3>Restore on a PC already in use</h3>
+      <ol class="steps">
+        <li>First make a fresh backup, just to be safe.</li>
+        <li>In <strong>Administration</strong>, click <strong>Restore Backup</strong>. Choose the file and click <strong>Restore and Sign In</strong>.</li>
+        <li>Sign in with the username and password <strong>from that backup</strong>.</li>
+      </ol>
+      <p>Your old records are not deleted; they are kept separately. Anything entered after the backup date is only in the old records.</p>
+
+      <h3>Update or reinstall the app</h3>
+      <ol class="steps">
+        <li>Make a backup.</li>
+        <li>Close the app.</li>
+        <li>Run the new <strong>Setup.exe</strong>.</li>
+        <li>Sign in with your usual username and password. Your records are still there.</li>
+      </ol>
+      <p>Uninstalling removes only the app and its shortcuts. Your records stay in <code>%ProgramData%&#92;DailyEMICollectionManager&#92;Data</code>. If a new version needs to change the records, it makes and checks a backup first.</p>
+    </section>
+
+    <section id="troubleshooting">
+      <h2>14. Problems and answers</h2>
+      <table>
+        <thead><tr><th scope="col">Problem</th><th scope="col">What to do</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">I cannot sign in</th><td>Check the username and password, and that Caps Lock is off. After a restore, use the password from the time of the backup. Ask an administrator to check that your login is <strong>Active</strong>, or to set a new password for you.</td></tr>
+          <tr><th scope="row">I forgot the administrator password</th><td>Another administrator can reset it in <strong>Administration → User accounts → Edit user</strong>. If there is no other administrator, restore a backup whose password you know.</td></tr>
+          <tr><th scope="row">A customer is missing on Daily Collection</th><td>Clear the search box, check the date, and set <strong>Show</strong> to <strong>All accounts</strong>. You can also look in <strong>Customers</strong> or <strong>Finance accounts</strong>.</td></tr>
+          <tr><th scope="row">Payment history is empty</th><td>It shows <strong>Today</strong> by default. Change <strong>Collected date</strong> to another period or to <strong>All dates</strong>.</td></tr>
+          <tr><th scope="row">The amount is not accepted</th><td>Type only the number, without ₹ or $, for example <code>150.50</code>. Use up to 2 decimal places. It must be more than zero and not more than the outstanding amount.</td></tr>
+          <tr><th scope="row">I saved a wrong payment</th><td>An administrator reverses it in <strong>Payment history</strong>, then the correct payment is entered again. See <a href="#history">Fix a wrong payment</a>.</td></tr>
+          <tr><th scope="row">The app cannot open the records</th><td>Close any other open copy of the app and click <strong>Retry</strong>. If it still fails, ask your IT person to check access to the app’s data folder. If offered, use <strong>Restore Backup</strong> with a good backup and its administrator login.</td></tr>
+          <tr><th scope="row">Another Windows user cannot open the app</th><td>Ask your IT person to add that Windows user to the <strong>Daily EMI Collection Operators</strong> group. That person must then sign out of Windows and back in. They still need their own app login.</td></tr>
+          <tr><th scope="row">A backup will not restore</th><td>Check that the file is a backup made by this app and that the pen drive is connected. If the app asks for a newer version, update the app first.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</body>
+</html>
