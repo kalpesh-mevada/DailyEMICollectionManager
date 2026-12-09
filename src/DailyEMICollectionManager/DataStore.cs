@@ -269,16 +269,16 @@ internal sealed partial class DataStore : IDisposable
         if (connection is not null) RequireAdmin();
         string generation;
         string? actor = CurrentUser?.Name;
-        // The records being replaced stay on this PC: a verified copy first, and the old generation folder is never deleted.
-        var previous = connection is null ? null : Path.Combine(Backups, $"pre-restore-{Timestamp()}.sqlite");
-        if (previous is not null)
-        {
-            Directory.CreateDirectory(Backups);
-            Snapshot(Db, previous);
-        }
         using (var source = new Sqlite(backup, readOnly: true))
         {
             Verify(source);
+            // The backup is valid. Before anything is replaced, keep a verified copy of the records being replaced.
+            // The old database generation is never deleted either.
+            if (connection is not null)
+            {
+                Directory.CreateDirectory(Backups);
+                Snapshot(Db, Path.Combine(Backups, $"pre-restore-{Timestamp()}.sqlite"));
+            }
             if (actor is null)
             {
                 if (recoveryAdmin is null || Authenticate(source, recoveryAdmin, (long)source.Scalar("PRAGMA user_version")! >= 3)

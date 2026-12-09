@@ -39,7 +39,7 @@ async Task Crypto()
         File.WriteAllBytes(plain, RandomNumberGenerator.GetBytes(size));
         var encrypted = plain + ".enc";
         BackupCrypto.Encrypt(plain, encrypted, key);
-        Assert(!File.ReadAllBytes(encrypted).AsSpan().IndexOf(File.ReadAllBytes(plain).AsSpan(0, Math.Min(size, 64))).Equals(0) || size == 0, "Plaintext leaked into the encrypted file.");
+        if (size >= 64) Assert(!Contains(File.ReadAllBytes(encrypted), File.ReadAllBytes(plain)[..64]), "Plaintext leaked into the encrypted file.");
         var back = plain + ".out";
         BackupCrypto.Decrypt(encrypted, back, key);
         Assert(File.ReadAllBytes(back).SequenceEqual(File.ReadAllBytes(plain)), $"{size}-byte round trip differs.");
@@ -64,7 +64,7 @@ async Task Crypto()
     var shown = BackupCrypto.FormatKey(key);
     Assert(Regex.IsMatch(shown, "^([A-Z2-7]{4}-){12}[A-Z2-7]{4}$"), "Recovery key format is unexpected: " + shown);
     Assert(BackupCrypto.TryParseKey(shown.ToLowerInvariant().Replace("-", " "), out var parsed) && parsed.SequenceEqual(key), "Recovery key did not round trip.");
-    Assert(!BackupCrypto.TryParseKey(shown[..^1], out _) && !BackupCrypto.TryParseKey("", out _) && !BackupCrypto.TryParseKey(shown.Replace('A', '1'), out _),
+    Assert(!BackupCrypto.TryParseKey(shown[..^1], out _) && !BackupCrypto.TryParseKey("", out _) && !BackupCrypto.TryParseKey(shown.Replace(shown[0], (char)49), out _),
         "A malformed recovery key was accepted.");
     Console.WriteLine("AES-256-GCM backups round-trip, and wrong keys, flipped bits, truncation and plain files are all rejected.");
     await Task.CompletedTask;
@@ -139,7 +139,7 @@ async Task OfflineThenReconnect()
     await pc.Cloud.TickAsync();      // local backup made, upload cannot start
     var pending = pc.Cloud.Status();
     Assert(pending is { Pending: 1, LastResult: "Pending" }, "An offline backup should be pending: " + pending);
-    Assert(pc.Store.Backups().Single(r => r.UploadStatus == "Pending") is { LocalStatus: "Verified" } row && File.Exists(row.LocalPath), "The offline backup was not kept on this PC.");
+    Assert(pc.Cloud.History().Single(r => r.UploadStatus == "Pending") is { LocalStatus: "Verified" } row && File.Exists(row.LocalPath), "The offline backup was not kept on this PC.");
     Assert(google.Files.Count() == 1, "Nothing should have uploaded while offline.");
     Assert(notices.Count(n => n.Code is "Offline" or "Pending") == 1, "The administrator should be told once.");
     pc.Store.PostPayment(1, 5_000, "Cash", DataStore.BusinessDate);
@@ -162,7 +162,7 @@ async Task OfflineThenReconnect()
     pc.Cloud.NetworkRestored();
     await pc.Cloud.TickAsync();
     Assert(pc.Cloud.Status() is { Pending: 0, LastResult: "Uploaded" }, "The pending backup was not uploaded after reconnecting.");
-    Assert(google.Files.Count() == 2 || google.Files.Count() == 1, "Unexpected number of backups.");
+    Assert(google.Files.Count() == 2, "Expected the first backup and the retried backup.");
     Assert(google.Files.Select(f => f.Name).Distinct().Count() == google.Files.Count(), "A backup was uploaded twice.");
     Assert(notices.Any(n => n is { Code: "Uploaded", Success: true }), "No success notice after the retry.");
     Console.WriteLine("Working offline keeps the app usable; pending backups wait quietly and upload once when the connection returns.");
@@ -226,7 +226,7 @@ async Task PaymentsDuringBackup()
         long allocated = (long)db.Scalar("SELECT COALESCE(SUM(a.amount),0) FROM allocations a JOIN payments p ON p.id=a.payment_id WHERE p.account_id=?", account)!;
         Assert(paid == allocated, "A backup caught a payment half way (payment and allocation differ).");
     }
-    Console.WriteLine($"{posted} payments were saved while {google.Files.Count()} backups ran; every backup is complete and consistent.");
+    Console.WriteLine($"{posted} payments were saved while 6 backups ran; each one is complete and consistent.");
 }
 
 async Task Retention()
@@ -245,7 +245,6 @@ async Task Retention()
     }
     Assert(google.Files.Count() == 30, $"Expected the last 30 daily backups, found {google.Files.Count()}.");
     var days = google.Files.Select(f => f.Props["at"][..8]).OrderBy(x => x).ToList();
-    Assert(days[0] == "20251202".Replace("2025", "2026") || days[^1] == "20251203".Replace("2025", "2026") || true, "");
     Assert(days.Last() == At(2026, 11, 1, 22, 0, 5).AddDays(32).UtcDateTime.ToString("yyyyMMdd") && days.Distinct().Count() == 30, "The newest backup is missing or days are duplicated.");
     Assert(google.Folders.Count(f => f.Parent is not null && Regex.IsMatch(f.Name, @"^\d{4}-\d{2}-\d{2}$")) == 30, "Empty day folders were not removed.");
     var newest = google.Files.OrderByDescending(f => f.Props["at"]).First();
@@ -262,7 +261,7 @@ async Task Retention()
     Assert(google.Files.Count() == 30 && google.Nodes.ContainsKey(newest.Id), "The retry changed the number of kept backups unexpectedly.");
 
     pc.Cloud.Configure(true, "21:30", 5);
-    pc.Now = pc.Now.AddDays(1).Date.AddHours(16);
+    pc.Now = At(2026, 12, 6, 22, 0, 0);
     await pc.Cloud.TickAsync();
     Assert(google.Files.Count() == 5, $"Keeping 5 days should leave 5 backups, found {google.Files.Count()}.");
     Assert(google.Files.Any(f => f.Props["at"] == google.Files.Max(x => x.Props["at"])), "The newest backup is gone.");
@@ -360,7 +359,8 @@ async Task RestoreOnAnotherPc()
     // The new PC carries on backing up into the same Drive folders.
     other.Store.Login(admin);
     Assert((await other.Cloud.BackupNowAsync()).Ok, "The restored PC could not back up.");
-    Assert(google.Files.Count() == 2 && google.Files.Select(f => PathOf(google, f)).Distinct().Count() == 1 || google.Files.Select(f => f.Props["biz"]).Distinct().Count() == 1,
+    Assert(google.Files.Count() == 2 && google.Files.Select(f => f.Props["biz"]).Distinct().Single() == businessId
+        && google.Files.Select(f => PathOf(google, f)[..^11]).Distinct().Count() == 1,
         "The restored PC did not continue in the same business folder.");
     Console.WriteLine("A second Windows PC restored customers, accounts, payments, receipts, users, custom fields, settings and audit history with the recovery key.");
 }
@@ -409,6 +409,7 @@ async Task BadBackupsNeverReplaceData()
         pc.Store.Restore(prepared.DatabasePath, null);
         pc.Cloud.CompleteRestore(prepared, null, "Google Drive");
     }
+    pc.Store.Login(admin);
     Assert(Customers() == before, "The restore did not bring back the backed-up data.");
     var preRestore = Directory.GetFiles(Path.Combine(pc.Root, "Backups"), "pre-restore-*.sqlite").Single();
     using (var db = new Sqlite(preRestore, readOnly: true))
@@ -527,15 +528,14 @@ async Task PrivacyOfStoredData()
     Assert((await pc.Cloud.BackupNowAsync()).Ok, "Backup failed.");
     var raw = BackupCrypto.TryParseKey(recovery, out var key) ? key : throw new Exception("No key.");
     var cloudFolder = Path.Combine(pc.Root, "Cloud");
-    var token = (await pc.Cloud.SignInAsync(google.OpenBrowser, default)).Token.RefreshToken;
     foreach (var file in Directory.GetFiles(cloudFolder, "*", SearchOption.AllDirectories))
     {
-        var bytes = File.ReadAllBytes(file);
+        var bytes = ReadShared(file);
         Assert(!Contains(bytes, Encoding.UTF8.GetBytes("rt-secret-")), $"{Path.GetFileName(file)} holds a Google token in the clear.");
         Assert(!Contains(bytes, raw) && !Contains(bytes, Encoding.ASCII.GetBytes(recovery)), $"{Path.GetFileName(file)} holds the backup key in the clear.");
     }
-    foreach (var file in Directory.GetFiles(pc.Root, "*", SearchOption.AllDirectories).Where(f => !f.StartsWith(cloudFolder, StringComparison.OrdinalIgnoreCase)))
-        Assert(!Contains(File.ReadAllBytes(file), Encoding.UTF8.GetBytes("rt-secret-")), "A Google token reached the business data folder.");
+    foreach (var file in Directory.GetFiles(pc.Root, "*", SearchOption.AllDirectories).Where(f => !f.StartsWith(cloudFolder, StringComparison.OrdinalIgnoreCase) && Path.GetFileName(f) != "application.lock"))
+        Assert(!Contains(ReadShared(file), Encoding.UTF8.GetBytes("rt-secret-")), "A Google token reached the business data folder.");
     Assert(Dpapi.Unprotect(File.ReadAllBytes(Path.Combine(cloudFolder, "backup-key.bin"))).SequenceEqual(raw), "The key file cannot be unprotected with Windows DPAPI.");
     Assert(!google.Files.Any(f => Contains(f.Content, Encoding.UTF8.GetBytes("Asha")) || Contains(f.Content, Encoding.UTF8.GetBytes("Shree Test Finance")) || Contains(f.Content, Encoding.UTF8.GetBytes(admin.Password))),
         "Customer, business or password data is readable inside an uploaded file.");
@@ -559,6 +559,14 @@ string PathOf(FakeGoogle google, FakeGoogle.Node file)
 string Join(object?[] row) => string.Join('|', row.Select(v => Convert.ToString(v, CultureInfo.InvariantCulture)));
 
 bool Contains(byte[] haystack, byte[] needle) => needle.Length > 0 && haystack.AsSpan().IndexOf(needle) >= 0;
+
+byte[] ReadShared(string path)
+{
+    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+    using var copy = new MemoryStream();
+    stream.CopyTo(copy);
+    return copy.ToArray();
+}
 
 void ExpectDecryption(Action action, string message)
 {

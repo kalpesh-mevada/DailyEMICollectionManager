@@ -195,6 +195,16 @@ internal sealed class BackupService : IDisposable
     /// <summary>The scheduler: call it about every 30 seconds. It starts the daily backup when due and retries pending uploads.</summary>
     public async Task TickAsync(CancellationToken cancellation = default)
     {
+        try { await TickCoreAsync(cancellation); }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            // The scheduler must never take the app down; the problem is kept in the activity log.
+            store.Log(clock(), "Backup check failed", error.Message, ok: false);
+        }
+    }
+
+    private async Task TickCoreAsync(CancellationToken cancellation)
+    {
         if (auth is null || secrets.LoadToken() is null || store.Get("reconnect") == "1") return;
         var now = clock();
         if (Enabled && ScheduleDue(now, out _) && now >= nextScheduledTry)
@@ -307,6 +317,7 @@ internal sealed class BackupService : IDisposable
                 ["at"] = meta.GetValueOrDefault("at", ""), ["sha"] = row.Sha256, ["kid"] = meta.GetValueOrDefault("kid", ""),
                 ["schema"] = meta.GetValueOrDefault("schema", ""), ["ver"] = typeof(BackupService).Assembly.GetName().Version?.ToString(3) ?? ""
             };
+            if (!online()) throw new CloudException(CloudFailure.Offline, "This PC has no internet connection.");
             store.SetUpload(row.Id, "Uploading", attempt: true);
             Changed?.Invoke();
             var cloud = cloudFactory(token);
@@ -487,20 +498,7 @@ internal sealed class BackupService : IDisposable
                 await (session ?? throw new InvalidOperationException("Sign in to Google first.")).Cloud.DownloadAsync(file.Id, encrypted, cancellation);
                 CheckDownload(file, encrypted);
             }
-            var keyId = BackupCrypto.ReadKeyId(encrypted ?? throw new ArgumentNullException(nameof(encryptedPath)));
-            byte[]? key = null;
-            bool fromUser = false;
-            if (!string.IsNullOrWhiteSpace(recoveryKey))
-            {
-                if (!BackupCrypto.TryParseKey(recoveryKey, out var parsed)) throw new BackupDecryptionException(BackupCrypto.InvalidKey);
-                key = parsed;
-                fromUser = true;
-            }
-            else if (secrets.LoadKey() is { } local && BackupCrypto.KeyId(local).AsSpan().SequenceEqual(keyId)) key = local;
-            if (key is null) throw new RecoveryKeyRequiredException();
-            var plain = Path.Combine(folder, "restore.sqlite");
-            BackupCrypto.Decrypt(encrypted, plain, key);
-            return new RestoreSession(folder, plain, key, fromUser, operation);
+            return Decrypted(folder, encrypted ?? throw new ArgumentNullException(nameof(encryptedPath)), recoveryKey);
         }
         catch
         {
@@ -508,6 +506,42 @@ internal sealed class BackupService : IDisposable
             operation.Release();
             throw;
         }
+    }
+
+    /// <summary>The same as <see cref="PrepareRestoreAsync"/> for an encrypted backup file already on this PC.</summary>
+    public RestoreSession PrepareRestoreFromFile(string encryptedPath, string? recoveryKey)
+    {
+        if (!operation.Wait(0)) throw new BackupBusyException();
+        var folder = Path.Combine(work, "restore-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(folder);
+            return Decrypted(folder, encryptedPath, recoveryKey);
+        }
+        catch
+        {
+            TryDelete(folder);
+            operation.Release();
+            throw;
+        }
+    }
+
+    private RestoreSession Decrypted(string folder, string encrypted, string? recoveryKey)
+    {
+        var keyId = BackupCrypto.ReadKeyId(encrypted);
+        byte[]? key = null;
+        bool fromUser = false;
+        if (!string.IsNullOrWhiteSpace(recoveryKey))
+        {
+            if (!BackupCrypto.TryParseKey(recoveryKey, out var parsed)) throw new BackupDecryptionException(BackupCrypto.InvalidKey);
+            key = parsed;
+            fromUser = true;
+        }
+        else if (secrets.LoadKey() is { } local && BackupCrypto.KeyId(local).AsSpan().SequenceEqual(keyId)) key = local;
+        if (key is null) throw new RecoveryKeyRequiredException();
+        var plain = Path.Combine(folder, "restore.sqlite");
+        BackupCrypto.Decrypt(encrypted, plain, key);
+        return new RestoreSession(folder, plain, key, fromUser, operation);
     }
 
     /// <summary>Call after the database was restored. Keeps the recovery key and Google account so this PC keeps backing up.</summary>
