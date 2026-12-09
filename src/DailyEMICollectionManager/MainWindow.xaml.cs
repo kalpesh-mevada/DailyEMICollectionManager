@@ -44,9 +44,9 @@ public partial class MainWindow : Window
         FontSize = 14;
         ApplyPreferences(ViewPreferences.Default);
         Loaded += (_, _) => Start();
-        Closed += (_, _) => { timer.Stop(); store?.Dispose(); };
+        Closed += (_, _) => { timer.Stop(); StopCloud(); store?.Dispose(); };
         Activated += (_, _) => RefreshDate();
-        timer.Tick += (_, _) => RefreshDate();
+        timer.Tick += (_, _) => { RefreshDate(); CloudTick(); };
         timer.Start();
     }
 
@@ -61,6 +61,7 @@ public partial class MainWindow : Window
         try
         {
             store ??= new DataStore(dataPath);
+            StartCloud();
             if (store.Open())
             {
                 ApplyPreferences(store.SignInPreferences);
@@ -95,6 +96,7 @@ public partial class MainWindow : Window
                 password.Focus();
                 throw new InvalidOperationException("Check your username and password, then try again.");
             }
+            if (Store.CurrentUser is { IsAdmin: true }) Store.EnsureBusinessId();
             var preferences = Store.ProfilePreferences;
             if (signInLanguage is not null) preferences = preferences with { Language = signInLanguage };
             Store.SavePreferences(preferences);
@@ -121,6 +123,7 @@ public partial class MainWindow : Window
         var actions = Actions(panel);
         actions.Children.Add(Button("Set Up My Business", () => Onboard(new SetupDetails(), 1), true));
         actions.Children.Add(Button("Restore from Backup", RestoreBackup));
+        actions.Children.Add(Button("Restore from Google Drive", () => RunAsync(() => RestoreFromDriveAsync(false))));
         AddLanguage(panel, code => { ApplyLanguage(code); ShowSetup(); });
     }
 
@@ -224,7 +227,7 @@ public partial class MainWindow : Window
         brand.Margin = new Thickness(8, 12, 8, 23);
         navigation.Children.Add(brand);
         var sections = new List<string> { "Daily Collection", "Overdue", "Customers", "Finance accounts", "Payment history" };
-        if (user.IsAdmin) sections.AddRange(["All Customer Report", "Administration"]);
+        if (user.IsAdmin) sections.AddRange(["All Customer Report", "Administration", BackupSection]);
         sections.Add("Profile Settings");
         foreach (var item in sections)
         {
@@ -252,7 +255,7 @@ public partial class MainWindow : Window
         Grid.SetColumn(content, 1);
         Root.Children.Add(content);
         var heading = new DockPanel { Margin = new Thickness(0, 0, 0, 15) };
-        if (user.IsAdmin && section != "Administration")
+        if (user.IsAdmin && section is not ("Administration" or BackupSection))
         {
             var scope = section switch { "Customers" => "Customer", "Finance accounts" => "Finance account", _ => section };
             var configure = Button("Configure fields", () => ManageFields(scope, this));
@@ -266,6 +269,7 @@ public partial class MainWindow : Window
         heading.Children.Add(title);
         DockPanel.SetDock(heading, Dock.Top);
         content.Children.Add(heading);
+        BuildBackupBanner(content, user);
         switch (section)
         {
             case "Daily Collection": ShowCollection(content); break;
@@ -275,6 +279,7 @@ public partial class MainWindow : Window
             case "Payment history": ShowPayments(content); break;
             case "All Customer Report": ShowReports(content); break;
             case "Administration": ShowAdministration(content); break;
+            case BackupSection: ShowBackupRestore(content); break;
             case "Profile Settings": ShowProfileSettings(content); break;
         }
     }
