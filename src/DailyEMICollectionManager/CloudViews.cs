@@ -21,19 +21,24 @@ public partial class MainWindow
     private Border? backupBanner;
     private TextBlock? backupBannerText;
     private Button? backupBannerButton;
+    private Button? syncNowButton;
     private (string Text, bool Good, DateTime Until)? bannerNotice;
 
-    private CultureInfo CloudCulture => CultureInfo.GetCultureInfo(language == "gu" ? "gu-IN" : "en-IN");
     private BackupService Cloud => cloud ?? throw new InvalidOperationException("The data folder is unavailable.");
 
     private void StartCloud()
     {
         if (cloud is not null) return;
         var client = GoogleClientConfig.Load(AppContext.BaseDirectory, dataPath);
-        cloud = new BackupService(Path.Combine(dataPath, "Cloud"), Store.SnapshotTo, CloudHttp, GoogleEndpoints.Production, client);
+        cloud = new BackupService(Path.Combine(dataPath, "Cloud"), Store.SnapshotTo, CloudHttp, GoogleEndpoints.Production, client,
+            revision: Store.BackupRevision);
         cloud.Changed += () => Dispatcher.BeginInvoke(new Action(OnCloudChanged));
         cloud.Notice += notice => Dispatcher.BeginInvoke(new Action(() => OnCloudNotice(notice)));
-        networkHandler = (_, e) => { if (e.IsAvailable) cloud?.NetworkRestored(); };
+        networkHandler = (_, e) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (e.IsAvailable) cloud?.NetworkRestored();
+            CloudTick();
+        }));
         NetworkChange.NetworkAvailabilityChanged += networkHandler;
     }
 
@@ -49,6 +54,7 @@ public partial class MainWindow
         if (cloud is null || store is null) return;
         _ = cloud.TickAsync();
         UpdateBackupBanner();
+        UpdateSyncAvailability();
     }
 
     private void OnCloudChanged()
@@ -61,7 +67,7 @@ public partial class MainWindow
     private void OnCloudNotice(BackupNotice notice)
     {
         if (store?.CurrentUser is not { IsAdmin: true }) return;
-        var time = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, BackupService.Zone).ToString("h:mm tt", CloudCulture);
+        var time = DisplayTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, BackupService.Zone));
         bannerNotice = notice.Code switch
         {
             "Uploaded" => (Format("Online backup completed at {0}.", time), true, DateTime.UtcNow.AddSeconds(30)),
@@ -77,6 +83,7 @@ public partial class MainWindow
     {
         backupBanner = null;
         backupBannerText = null;
+        syncNowButton = null;
         if (!user.IsAdmin || cloud is null) return;
         backupBannerText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 14 };
         backupBannerButton = Button("Open Backup & Restore", () => Navigate(BackupSection));
@@ -132,33 +139,45 @@ public partial class MainWindow
         if (status.Stale) AddNote(panel, "Warning: the last successful online backup was more than 24 hours ago.", true);
         if (status.LastError.Length > 0 && status.Connected) AddNote(panel, status.LastError, false);
         if (!status.Configured)
-            AddNote(panel, "Google Drive is not set up on this PC. Ask your IT person to add the Google sign-in file (google-client.json) to the program folder, then reopen the app. The user guide explains how.", true);
+        {
+            AddNote(panel, "Open Google Drive in your browser to sign in, upload an encrypted backup, or download one for restore.", false);
+            syncNowButton = Button("Sync Now in browser", () => RunAsync(BackupThroughBrowserAsync));
+            Toolbar(panel, Button("Open Google Drive", () => RunAsync(OpenDriveAsync), true),
+                syncNowButton,
+                Button("Restore from Google Drive", () => RunAsync(() => RestoreFromDriveAsync(false))),
+                Button("Restore Backup", RestoreBackup));
+        }
 
-        if (!status.Connected)
+        else if (!status.Connected)
             Toolbar(panel, Button("Connect Google Drive", () => RunAsync(ConnectGoogleAsync), true), Button("Restore from Google Drive", () => RunAsync(() => RestoreFromDriveAsync(false))));
         else
-            Toolbar(panel, Button("Sync Now", () => RunAsync(SyncNowAsync), true), Button("Change Google account", () => RunAsync(ConnectGoogleAsync)),
+        {
+            syncNowButton = Button("Sync Now", () => RunAsync(SyncNowAsync), true);
+            Toolbar(panel, syncNowButton, Button("Change Google account", () => RunAsync(ConnectGoogleAsync)),
                 Button("Disconnect Google Drive", () => RunAsync(DisconnectGoogleAsync)));
-        var tools = new List<Button> { Button("Backup settings", BackupSettings) };
-        if (status.Connected)
+        }
+        UpdateSyncAvailability();
+        var tools = new List<Button> { Button("Backup settings", BackupSettings),
+            Button("Custom fields", () => EditModuleFields(BackupSection, "business")) };
+        if (status.Configured && status.Connected)
         {
             tools.Insert(0, Button("Restore from Google Drive", () => RunAsync(() => RestoreFromDriveAsync(false))));
             tools.Insert(1, Button("Download from Google Drive", () => RunAsync(() => RestoreFromDriveAsync(true))));
         }
-        tools.Add(status.HasKey || !status.Connected ? Button("Show recovery key", ShowRecoveryKeyAfterPassword) : Button("Create recovery key", CreateRecoveryKey));
+        tools.Add(status.HasKey ? Button("Show recovery key", ShowRecoveryKeyAfterPassword) : Button("Create recovery key", CreateRecoveryKey));
         Toolbar(panel, tools.ToArray());
 
         var tabs = new TabControl();
-        tabs.Items.Add(new TabItem { Header = T("Backup History"), Content = Table(Cloud.History().Select(HistoryRow).ToList(),
-            ["Date and time", "Type", "Local backup", "Google Drive upload", "Size", "Details"], []) });
-        tabs.Items.Add(new TabItem { Header = T("Activity log"), Content = Table(Cloud.Activity().Select(a => new object?[]
-            { LocalTime(a.At), T(a.Event), a.Ok ? T("OK") : T("Problem"), T(a.Detail) }).ToList(), ["Date and time", "Event", "Result", "Details"], []) });
+        tabs.Items.Add(new TabItem { Header = T("Backup History"), Content = WithSearch(Table(Cloud.History().Select(HistoryRow).ToList(),
+            ["Date and time", "Type", "Local backup", "Google Drive upload", "Size", "Details"], [])) });
+        tabs.Items.Add(new TabItem { Header = T("Activity log"), Content = WithSearch(Table(Cloud.Activity().Select(a => new object?[]
+            { LocalTime(a.At), T(a.Event), a.Ok ? T("OK") : T("Problem"), T(a.Detail) }).ToList(), ["Date and time", "Event", "Result", "Details"], [])) });
         panel.Children.Add(tabs);
     }
 
     private object?[] HistoryRow(BackupRow row) => new object?[]
     {
-        LocalTime(row.CreatedAt), T(row.Kind == "Scheduled" ? "Automatic" : "Manual"), T(row.LocalStatus), UploadText(row.UploadStatus), row.Size > 0 ? FormatSize(row.Size) : "—",
+        LocalTime(row.CreatedAt), T(row.Kind == "Manual" ? "Manual" : "Automatic"), T(row.LocalStatus), UploadText(row.UploadStatus), row.Size > 0 ? FormatSize(row.Size) : "—",
         row.Error.Length > 0 ? T(row.Error) : row.FileName
     };
 
@@ -172,6 +191,16 @@ public partial class MainWindow
     });
 
     private string ResultText(string result) => result == "None" ? "—" : UploadText(result);
+
+    private void UpdateSyncAvailability()
+    {
+        if (syncNowButton is null || cloud is null) return;
+        var status = cloud.Status();
+        var network = cloud.NetworkAvailable;
+        syncNowButton.IsEnabled = network && !status.Running && !status.ReconnectNeeded;
+        syncNowButton.ToolTip = !network ? T("Connect to the internet to sync.") : null;
+        ToolTipService.SetShowOnDisabled(syncNowButton, true);
+    }
 
     private Border StatusBox(string label, string value)
     {
@@ -192,8 +221,11 @@ public partial class MainWindow
         panel.Children.Add(note);
     }
 
-    private string LocalTime(DateTimeOffset time) =>
-        TimeZoneInfo.ConvertTime(time, BackupService.Zone).ToString("d MMM yyyy, h:mm tt", CloudCulture);
+    private string LocalTime(DateTimeOffset time)
+    {
+        var local = TimeZoneInfo.ConvertTime(time, BackupService.Zone);
+        return $"{DisplayDate(DateOnly.FromDateTime(local.DateTime))}, {DisplayTime(local)}";
+    }
 
     private static string FormatSize(long bytes) => bytes switch
     {
@@ -229,7 +261,7 @@ public partial class MainWindow
     private void RequireCloudConfigured()
     {
         if (!Cloud.Configured)
-            throw new InvalidOperationException("Google Drive is not set up on this PC. Ask your IT person to add the Google sign-in file (google-client.json) to the program folder, then reopen the app. The user guide explains how.");
+            throw new InvalidOperationException("Use Open Google Drive to manage your backups in the browser.");
     }
 
     private static Task OpenBrowser(Uri url)
@@ -237,6 +269,38 @@ public partial class MainWindow
         if (url.Scheme != Uri.UriSchemeHttps) throw new InvalidOperationException("Google connections must use HTTPS.");
         Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true });
         return Task.CompletedTask;
+    }
+
+    private static Task OpenDriveAsync() => OpenBrowser(new Uri("https://drive.google.com/drive/my-drive"));
+
+    private async Task BackupThroughBrowserAsync()
+    {
+        Store.RequireAdmin();
+        Store.EnsureBusinessId();
+        var picker = new SaveFileDialog { Title = T("Save encrypted backup"), Filter = T("Encrypted backup (*.demibak)|*.demibak"),
+            FileName = $"daily-emi-{DateTime.Now:yyyyMMdd-HHmmss}.demibak", OverwritePrompt = false };
+        if (picker.ShowDialog(this) != true) return;
+        if (File.Exists(picker.FileName)) throw new InvalidOperationException("A file already uses this name. Choose a new name for your backup.");
+        if (Cloud.RecoveryKeyText() is null) ShowRecoveryKey(Cloud.CreateRecoveryKey(), mandatory: true);
+        await Cloud.ExportEncryptedBackupAsync(picker.FileName);
+        await OpenDriveAsync();
+        MessageBox.Show(this, Format("Sign in to Google Drive in your browser. Choose New, then File upload, and select this encrypted backup.\n{0}",
+            picker.FileName), T("Back up to Google Drive"), MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private async Task RestoreThroughBrowserAsync()
+    {
+        await OpenDriveAsync();
+        var form = Form("Restore from Google Drive", 560);
+        form.Body.Children.Add(Text("Sign in to Google Drive in your browser. Download the backup to this PC, then choose it here to restore.", 14, Ink, 10));
+        var actions = Actions(form.Body);
+        actions.Children.Add(Button("Choose downloaded backup", () =>
+        {
+            form.Window.Close();
+            RestoreBackup();
+        }, true, form.Window));
+        actions.Children.Add(new Button { Content = T("Cancel"), IsCancel = true, MinHeight = 36 });
+        form.Window.ShowDialog();
     }
 
     private async Task ConnectGoogleAsync()
@@ -268,6 +332,7 @@ public partial class MainWindow
     private async Task SyncNowAsync()
     {
         var outcome = await Cloud.BackupNowAsync(BackupKind.Manual);
+        UpdateSyncAvailability();
         if (outcome.Code == "Busy") throw new BackupBusyException();
         if (outcome.Code is "NotConnected" or "NotConfigured") throw new InvalidOperationException("Connect Google Drive first.");
     }
@@ -278,12 +343,17 @@ public partial class MainWindow
         var daily = new CheckBox { Content = T("Back up automatically every day"), IsChecked = Cloud.Enabled, Margin = new Thickness(0, 12, 0, 0) };
         AutomationProperties.SetName(daily, T("Back up automatically every day"));
         form.Body.Children.Add(daily);
+        var autoSync = new CheckBox { Content = T("Automatically sync changes when online"), IsChecked = Cloud.AutoSyncEnabled,
+            IsEnabled = Cloud.Configured, Margin = new Thickness(0, 12, 0, 0) };
+        AutomationProperties.SetName(autoSync, T("Automatically sync changes when online"));
+        form.Body.Children.Add(autoSync);
         var time = Field(form.Body, "Backup time (India time, HH:MM)", new TextBox { Text = Cloud.ScheduleTime, MaxLength = 5 });
         var keep = Field(form.Body, "Daily backups to keep", new TextBox { Text = Cloud.Retention.ToString(CultureInfo.InvariantCulture), MaxLength = 3 });
         form.Body.Children.Add(Text("The program must be open at that time. If the PC was off, the backup runs when the program is opened next. The newest backup of each day is kept; older ones are removed only after a new backup has uploaded.", 13, Muted, 10));
         Submit(form, "Save settings", () =>
         {
-            Cloud.Configure(daily.IsChecked == true, time.Text, int.TryParse(NumericInput(keep.Text), NumberStyles.None, CultureInfo.InvariantCulture, out var days) ? days : 0);
+            Cloud.Configure(daily.IsChecked == true, time.Text, int.TryParse(NumericInput(keep.Text), NumberStyles.None, CultureInfo.InvariantCulture, out var days) ? days : 0,
+                autoSync.IsEnabled ? autoSync.IsChecked == true : null);
             Store.RecordActivity("Backup settings changed", "");
         });
     }
@@ -347,9 +417,13 @@ public partial class MainWindow
 
     private async Task RestoreFromDriveAsync(bool download)
     {
-        RequireCloudConfigured();
         bool signedIn = Store.CurrentUser is not null;
         if (signedIn) Store.RequireAdmin();
+        if (!Cloud.Configured)
+        {
+            await RestoreThroughBrowserAsync();
+            return;
+        }
         var form = Form(download ? "Download from Google Drive" : "Restore from Google Drive", 720);
         DriveSession? session = Cloud.ConnectedSession();
         List<DriveFile> files = [];

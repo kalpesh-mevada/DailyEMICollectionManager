@@ -23,8 +23,8 @@ internal sealed record GoogleEndpoints(string AuthUrl, string TokenUrl, string R
 }
 
 /// <summary>
-/// The OAuth client of the Google Cloud project that owns this app. Put the file Google lets you download
-/// (or a small JSON with client_id and client_secret) beside the program as google-client.json.
+/// The release can ship the OAuth client of the Google Cloud project that owns this app.
+/// Existing installations may still have a manually provisioned Desktop app client.
 /// A desktop client's "secret" is not confidential; the user's Google password is never seen by this app.
 /// </summary>
 internal sealed record GoogleClientConfig(string ClientId, string ClientSecret)
@@ -41,13 +41,14 @@ internal sealed record GoogleClientConfig(string ClientId, string ClientSecret)
                 if (!File.Exists(path)) continue;
                 using var document = JsonDocument.Parse(File.ReadAllBytes(path));
                 var root = document.RootElement;
-                foreach (var wrapper in new[] { "installed", "web" })
-                    if (root.TryGetProperty(wrapper, out var inner)) root = inner;
+                if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("web", out _)) continue;
+                if (root.TryGetProperty("installed", out var inner)) root = inner;
+                if (root.ValueKind != JsonValueKind.Object) continue;
                 var id = root.TryGetProperty("client_id", out var a) ? a.GetString() : null;
                 var secret = root.TryGetProperty("client_secret", out var b) ? b.GetString() : null;
                 if (!string.IsNullOrWhiteSpace(id)) return new GoogleClientConfig(id!, secret ?? "");
             }
-            catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException) { }
+            catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException or InvalidOperationException) { }
         }
         return null;
     }

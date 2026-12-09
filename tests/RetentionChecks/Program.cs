@@ -251,6 +251,11 @@ void Ramesh(string path)
     var historical = store.CollectionAccounts(dec2).Single();
     Assert(historical.Today == 100_000 && historical.LaterPaid == DataStore.Iso(dec3),
         "The historical missed payment or later payment date disappeared.");
+    var range = store.CollectionAccounts(dec2, dec3).Single();
+    Assert(range.Today == 100_000 && range.Overdue == 0 && range.Collected == 100_000,
+        "The collection date range did not separate earlier dues and payments within the inclusive range.");
+    var forecast = store.CollectionAccounts(dec3.AddDays(1)).Single();
+    Assert(forecast.Today == 100_000 && forecast.Overdue == 100_000 && forecast.Collected == 0, "Tomorrow's collection forecast was wrong.");
     var report = store.CustomerReport(dec1, dec3, "All");
     Assert((long)report[0].Rows.Last()[5]! == 800_000 && report[2].Rows.Count == 2, "Customer report differs from the collection index.");
     string excel = Path.Combine(path, "test.xlsx");

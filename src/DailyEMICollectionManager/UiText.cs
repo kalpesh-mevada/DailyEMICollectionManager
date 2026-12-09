@@ -45,6 +45,12 @@ internal static class UiText
         ["Last month"] = "ગયા મહિને",
         ["All dates"] = "બધી તારીખો",
         ["Custom range"] = "તારીખો જાતે પસંદ કરો",
+        ["Tomorrow"] = "આવતીકાલ",
+        ["Selected Period Pending"] = "પસંદ કરેલા સમયગાળાનું બાકી",
+        ["Date format"] = "તારીખનું સ્વરૂપ",
+        ["Time format"] = "સમયનું સ્વરૂપ",
+        ["12-hour clock"] = "૧૨ કલાકની ઘડિયાળ",
+        ["24-hour clock"] = "૨૪ કલાકની ઘડિયાળ",
         ["From"] = "આ તારીખથી",
         ["To"] = "આ તારીખ સુધી",
         ["{0} to {1}"] = "{0} થી {1}",
@@ -395,7 +401,21 @@ internal static class UiText
         ["Replaced by a newer backup"] = "નવા બેકઅપથી બદલાયો",
         ["Waiting to upload"] = "અપલોડની રાહ જોઈ રહ્યો છે",
         ["Connect Google Drive"] = "ગૂગલ ડ્રાઇવ જોડો",
+        ["Open Google Drive"] = "ગૂગલ ડ્રાઇવ ખોલો",
+        ["Back up to Google Drive"] = "ગૂગલ ડ્રાઇવમાં બેકઅપ લો",
+        ["Save encrypted backup"] = "એન્ક્રિપ્ટ કરેલું બેકઅપ સાચવો",
+        ["Choose downloaded backup"] = "ડાઉનલોડ કરેલું બેકઅપ પસંદ કરો",
+        ["Open Google Drive in your browser to sign in, upload an encrypted backup, or download one for restore."] =
+            "સાઇન ઇન કરવા, એન્ક્રિપ્ટ કરેલું બેકઅપ અપલોડ કરવા અથવા પુનઃસ્થાપન માટે ડાઉનલોડ કરવા બ્રાઉઝરમાં ગૂગલ ડ્રાઇવ ખોલો.",
+        ["Use Open Google Drive to manage your backups in the browser."] = "બ્રાઉઝરમાં બેકઅપ સંભાળવા ગૂગલ ડ્રાઇવ ખોલો પસંદ કરો.",
+        ["Sign in to Google Drive in your browser. Choose New, then File upload, and select this encrypted backup.\n{0}"] =
+            "બ્રાઉઝરમાં ગૂગલ ડ્રાઇવમાં સાઇન ઇન કરો. New, પછી File upload પસંદ કરો અને આ એન્ક્રિપ્ટ કરેલું બેકઅપ પસંદ કરો.\n{0}",
+        ["Sign in to Google Drive in your browser. Download the backup to this PC, then choose it here to restore."] =
+            "બ્રાઉઝરમાં ગૂગલ ડ્રાઇવમાં સાઇન ઇન કરો. બેકઅપ આ PC પર ડાઉનલોડ કરો અને પુનઃસ્થાપન માટે અહીં પસંદ કરો.",
         ["Sync Now"] = "હમણાં સિંક કરો",
+        ["Sync Now in browser"] = "હમણાં બ્રાઉઝરમાં સિંક કરો",
+        ["Connect to the internet to sync."] = "સિંક કરવા ઇન્ટરનેટ સાથે જોડાઓ.",
+        ["Automatically sync changes when online"] = "ઇન્ટરનેટ હોય ત્યારે ફેરફારો આપમેળે સિંક કરો",
         ["Change Google account"] = "ગૂગલ ખાતું બદલો",
         ["Disconnect Google Drive"] = "ગૂગલ ડ્રાઇવ અલગ કરો",
         ["Restore from Google Drive"] = "ગૂગલ ડ્રાઇવમાંથી પાછા મેળવો",
@@ -510,6 +530,10 @@ internal static class UiText
         ["Recovery key shown"] = "રિકવરી કી બતાવાઈ",
         ["Backup downloaded"] = "બેકઅપ ડાઉનલોડ થયો",
         ["An administrator viewed the recovery key."] = "સંચાલકે રિકવરી કી જોઈ.",
-        ["Automatic"] = "આપમેળે"
+        ["Automatic"] = "આપમેળે",
+        ["Search this list"] = "આ યાદીમાં શોધો",
+        ["All payments"] = "બધી ચુકવણીઓ",
+        ["Search by customer, account, amount, method, collector, or reference"] = "ગ્રાહક, ખાતું, રકમ, પદ્ધતિ, વસૂલાત કરનાર કે સંદર્ભથી શોધો",
+        ["No payments match your search."] = "તમારી શોધ સાથે કોઈ ચુકવણી મેળ ખાતી નથી."
     };
 }

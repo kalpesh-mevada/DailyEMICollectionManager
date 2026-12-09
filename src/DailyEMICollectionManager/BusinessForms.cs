@@ -66,7 +66,7 @@ public partial class MainWindow
         var reference = Field(form.Body, "Account number", new TextBox { MaxLength = 90 });
         var amount = Field(form.Body, CurrencyLabel("Amount given"), new TextBox());
         var disbursed = Field(form.Body, "Disbursement date", BusinessDatePicker(Today));
-        var date = Field(form.Body, "First due date", new DatePicker { SelectedDate = Today.ToDateTime(TimeOnly.MinValue) });
+        var date = Field(form.Body, "First due date", BusinessDatePicker(Today, allowFuture: true));
         var emi = Field(form.Body, CurrencyLabel("Daily EMI"), new TextBox());
         form.Body.Children.Add(Text("The app suggests 1%. You can enter a different daily EMI.", 13, Muted, 5));
         var fields = FieldEditors(form.Body, "Finance account", null);
@@ -104,10 +104,8 @@ public partial class MainWindow
         form.Body.Children.Add(RawText((string)account[0]!, 15, Ink, 8, true));
         form.Body.Children.Add(Text("Past instalments and instalments with payments keep their original amounts. The new EMI starts on the first available date.", 14, Muted, 10));
         var emi = Field(form.Body, CurrencyLabel("Daily EMI"), new TextBox { Text = currency.FormatInput((long)account[2]!) });
-        var effective = Field(form.Body, "Requested start date", new DatePicker
-        {
-            SelectedDate = start.ToDateTime(TimeOnly.MinValue), DisplayDateStart = start.ToDateTime(TimeOnly.MinValue)
-        });
+        var effective = Field(form.Body, "Requested start date", BusinessDatePicker(start, allowFuture: true));
+        effective.DisplayDateStart = start.ToDateTime(TimeOnly.MinValue);
         Actions(form.Body).Children.Add(Button("Preview Schedule", () =>
         {
             var plan = Store.PreviewEmiChange(id, currency.ParseInput(emi.Text), PickerDate(effective), Today);

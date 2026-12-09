@@ -6,7 +6,7 @@ using System.Text;
 namespace DailyEMICollectionManager;
 
 internal sealed record Credentials(string Name, string Password);
-internal sealed record ViewPreferences(string Language, bool DarkMode)
+internal sealed record ViewPreferences(string Language, bool DarkMode, string DateFormat = "dd/MM/yyyy", bool Use24Hour = false)
 {
     public static ViewPreferences Default { get; } = new("en", false);
 }
@@ -227,6 +227,18 @@ internal sealed partial class DataStore : IDisposable
         using var source = new Sqlite(path, readOnly: true);
         Snapshot(source, destination);
     }
+
+    internal string? BackupRevision()
+    {
+        var path = ActivePath();
+        if (!File.Exists(path)) return null;
+        using var db = new Sqlite(path, readOnly: true);
+        return BackupRevision(db);
+    }
+
+    internal static string BackupRevision(Sqlite db) => (string?)db.Scalar("""
+        SELECT CAST(id AS TEXT) || ':' || occurred_at FROM audit ORDER BY id DESC LIMIT 1
+        """) ?? "";
 
     /// <summary>A permanent random id for this business. It travels inside backups, so a restored business keeps its identity.</summary>
     public string EnsureBusinessId()
@@ -575,8 +587,11 @@ internal sealed partial class DataStore : IDisposable
         var prefix = $"User:{RequireUser().Id}:";
         var language = preferences.Language == "gu" ? "gu" : "en";
         var appearance = preferences.DarkMode ? "dark" : "light";
-        if (Setting(prefix + "Language") == language && Setting(prefix + "Appearance") == appearance &&
-            Setting("Language") == language && Setting("Appearance") == appearance)
+        var dateFormat = preferences.DateFormat is "MM/dd/yyyy" or "yyyy-MM-dd" ? preferences.DateFormat : "dd/MM/yyyy";
+        var timeFormat = preferences.Use24Hour ? "24" : "12";
+        if (ProfilePreferences == new ViewPreferences(language, preferences.DarkMode, dateFormat, preferences.Use24Hour) &&
+            Setting(prefix + "Language") is not null && Setting("Language") == language && Setting("Appearance") == appearance &&
+            SignInPreferences.DateFormat == dateFormat && SignInPreferences.Use24Hour == preferences.Use24Hour)
             return;
         Db.Transaction(() =>
         {
@@ -584,14 +599,20 @@ internal sealed partial class DataStore : IDisposable
                 SetSetting(Db, "DefaultLanguage", SignInPreferences.Language);
             SetSetting(Db, prefix + "Language", language);
             SetSetting(Db, prefix + "Appearance", appearance);
+            SetSetting(Db, prefix + "DateFormat", dateFormat);
+            SetSetting(Db, prefix + "TimeFormat", timeFormat);
             SetSetting(Db, "Language", language);
             SetSetting(Db, "Appearance", appearance);
+            SetSetting(Db, "DateFormat", dateFormat);
+            SetSetting(Db, "TimeFormat", timeFormat);
         });
     }
 
     private ViewPreferences ReadPreferences(string prefix, string? fallbackLanguage) =>
         new((Setting(prefix + "Language") ?? fallbackLanguage) == "gu" ? "gu" : "en",
-            Setting(prefix + "Appearance") == "dark");
+            Setting(prefix + "Appearance") == "dark",
+            Setting(prefix + "DateFormat") is string format && format is ("MM/dd/yyyy" or "yyyy-MM-dd") ? format : "dd/MM/yyyy",
+            Setting(prefix + "TimeFormat") == "24");
 
     private string? Setting(string key) => (string?)Db.Scalar("SELECT value FROM settings WHERE key=?", key);
 

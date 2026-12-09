@@ -12,8 +12,10 @@ var admin = new Credentials("owner", "Test password 2026");
 var ist = TimeSpan.FromHours(5.5);
 
 await Crypto();
+await BrowserBackup();
 await ConnectAndDailyBackup();
 await OfflineThenReconnect();
+await AutoSyncChanges();
 await LostResponseDoesNotDuplicate();
 await PaymentsDuringBackup();
 await Retention();
@@ -28,6 +30,23 @@ Console.WriteLine($"All online backup checks passed. Test data is in {root}");
 return 0;
 
 // ---- Checks ---------------------------------------------------------------------------------------------------
+
+async Task BrowserBackup()
+{
+    var google = new FakeGoogle();
+    using var source = new Pc(root, "browser-backup", google, At(2026, 12, 9, 20, 0, 0), configured: false);
+    source.Seed();
+    Assert(!source.Cloud.Configured, "Browser backup must run without an OAuth client.");
+    var key = source.Cloud.CreateRecoveryKey();
+    var file = Path.Combine(root, "browser.demibak");
+    await source.Cloud.ExportEncryptedBackupAsync(file);
+    using var target = new Pc(root, "browser-restore", google, At(2026, 12, 9, 20, 0, 0), configured: false);
+    using var prepared = target.Cloud.PrepareRestoreFromFile(file, key);
+    target.Store.Restore(prepared.DatabasePath, admin);
+    Assert(target.Store.Login(admin)?.IsAdmin == true && target.Store.Outstanding(1) == source.Store.Outstanding(1),
+        "Browser backup did not restore the original business and balance.");
+    Console.WriteLine("The encrypted browser backup exported and restored without an OAuth client.");
+}
 
 async Task Crypto()
 {
@@ -166,6 +185,46 @@ async Task OfflineThenReconnect()
     Assert(google.Files.Select(f => f.Name).Distinct().Count() == google.Files.Count(), "A backup was uploaded twice.");
     Assert(notices.Any(n => n is { Code: "Uploaded", Success: true }), "No success notice after the retry.");
     Console.WriteLine("Working offline keeps the app usable; pending backups wait quietly and upload once when the connection returns.");
+}
+
+async Task AutoSyncChanges()
+{
+    var google = new FakeGoogle();
+    using var pc = new Pc(root, "pc-auto-sync", google, At(2026, 12, 9, 12, 0, 0));
+    pc.Seed();
+    await pc.Cloud.ConnectAsync(google.OpenBrowser, default);
+    pc.Cloud.Configure(false, "22:00", 30, autoSync: true);
+    Assert((await pc.Cloud.BackupNowAsync()).Ok, "Manual sync failed.");
+
+    int Uploaded() => pc.Cloud.History().Count(row => row.UploadStatus == "Uploaded");
+    pc.Store.AddCustomer("Added online", "98250 00010", "Anand");
+    await pc.Cloud.TickAsync();
+    Assert(Uploaded() == 1, "Automatic sync should allow time to group recent changes.");
+    pc.Now = pc.Now.AddSeconds(31);
+    await pc.Cloud.TickAsync();
+    Assert(Uploaded() == 2, "The online change was not synced.");
+    pc.Now = pc.Now.AddMinutes(1);
+    await pc.Cloud.TickAsync();
+    Assert(Uploaded() == 2, "Automatic sync uploaded again with no changes.");
+
+    pc.Online = false;
+    pc.Store.PostPayment(1, 5_000, "Cash", DataStore.BusinessDate);
+    await pc.Cloud.TickAsync();
+    Assert(Uploaded() == 2, "An offline change should wait for the network.");
+    pc.Online = true;
+    pc.Cloud.NetworkRestored();
+    await pc.Cloud.TickAsync();
+    Assert(Uploaded() == 3, "The offline change did not sync on reconnect.");
+    Assert(pc.Cloud.History().Count(row => row.Kind == "Automatic" && row.UploadStatus == "Uploaded") == 2,
+        "The sync uploads should appear in backup history.");
+
+    pc.Cloud.Configure(false, "22:00", 30, autoSync: false);
+    pc.Store.AddCustomer("Added with sync off", "98250 00011", "Anand");
+    pc.Now = pc.Now.AddMinutes(1);
+    await pc.Cloud.TickAsync();
+    Assert(Uploaded() == 3 && (await pc.Cloud.BackupNowAsync()).Ok && Uploaded() == 4,
+        "Turning automatic sync off should leave manual sync available.");
+    Console.WriteLine("Manual sync, automatic change detection, and sync on reconnect work independently of the daily schedule.");
 }
 
 async Task LostResponseDoesNotDuplicate()
@@ -607,13 +666,13 @@ sealed class Pc : IDisposable
     public DateTimeOffset Now;
     public bool Online = true;
 
-    public Pc(string parent, string name, FakeGoogle google, DateTimeOffset now)
+    public Pc(string parent, string name, FakeGoogle google, DateTimeOffset now, bool configured = true)
     {
         Root = Path.Combine(parent, name);
         Now = now;
         Store = new DataStore(Root);
         Cloud = new BackupService(Path.Combine(Root, "Cloud"), Store.SnapshotTo, new HttpClient(google), FakeGoogle.Endpoints,
-            new GoogleClientConfig("client-id", "client-secret"), () => Now, () => Online);
+            configured ? new GoogleClientConfig("client-id", "client-secret") : null, () => Now, () => Online, Store.BackupRevision);
     }
 
     public void Seed()

@@ -146,6 +146,16 @@ internal static class Program
             Click(window, "Set Up EMI Account");
             CheckModal();
             HasText(window, "Today’s Pending");
+            var period = Field<ComboBox>(window, "Collected date");
+            Assert(Equals(period.SelectedItem, "Today"), "Daily Collection must default to Today.");
+            period.SelectedItem = "Tomorrow";
+            Assert((long)((CollectionAccount)Grid(window).Items[0]).Today == 10000,
+                "Tomorrow did not show the scheduled instalment.");
+            Field<ComboBox>(window, "Collected date").SelectedItem = "Custom range";
+            Field<DatePicker>(window, "To").SelectedDate = DataStore.BusinessDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            Click(window, "Apply Filters");
+            Assert(((CollectionAccount)Grid(window).Items[0]).Today == 20000, "The custom range did not include both days.");
+            Click(window, "Back to today");
             HasText(window, "Previous Overdue");
             HasText(window, "Total Outstanding");
 

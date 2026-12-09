@@ -13,7 +13,7 @@ internal sealed record FieldValue(string? Text = null, long? Option = null);
 internal sealed partial class DataStore
 {
     public static IReadOnlyList<string> FieldScopes { get; } = Array.AsReadOnly<string>(
-        ["Customer", "Finance account", "Daily Collection", "Overdue", "Payment history", "All Customer Report", "Administration", "Profile Settings"]);
+        ["Customer", "Finance account", "Daily Collection", "Overdue", "Payment history", "All Customer Report", "Administration", "Profile Settings", "Backup & Restore"]);
 
     public static string RecordKey(long id) => id.ToString(CultureInfo.InvariantCulture);
 
@@ -126,7 +126,7 @@ internal sealed partial class DataStore
     private void ValidateFieldAccess(string scope, string key)
     {
         var user = RequireUser();
-        if (scope is "Administration" or "All Customer Report") RequireAdmin();
+        if (scope is "Administration" or "All Customer Report" or "Backup & Restore") RequireAdmin();
         if (scope == "Profile Settings" && key != RecordKey(user.Id))
             throw new InvalidOperationException("Open your own profile to edit these fields.");
     }

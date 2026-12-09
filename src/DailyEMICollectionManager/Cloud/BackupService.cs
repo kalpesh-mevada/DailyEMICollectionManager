@@ -7,7 +7,7 @@ using System.Text.Json;
 
 namespace DailyEMICollectionManager;
 
-internal enum BackupKind { Scheduled, Manual }
+internal enum BackupKind { Scheduled, Manual, Automatic }
 
 internal sealed class BackupBusyException() : InvalidOperationException("Another backup or restore is already running. Try again in a minute.");
 internal sealed class RecoveryKeyRequiredException() : InvalidOperationException("Enter the recovery key for this backup.");
@@ -40,14 +40,18 @@ internal sealed class BackupService : IDisposable
     private readonly Func<GoogleToken, IBackupCloud> cloudFactory;
     private readonly Func<DateTimeOffset> clock;
     private readonly Func<bool> online;
+    private readonly Func<string?>? revision;
     private readonly SemaphoreSlim operation = new(1, 1);
     private DateTimeOffset nextRetry = DateTimeOffset.MinValue, nextScheduledTry = DateTimeOffset.MinValue;
+    private DateTimeOffset nextAutoTry = DateTimeOffset.MinValue, revisionObservedAt;
+    private string? observedRevision;
+    private int retryImmediately, ticking;
 
     public event Action<BackupNotice>? Notice;
     public event Action? Changed;
 
     public BackupService(string folder, Action<string> snapshot, HttpClient http, GoogleEndpoints endpoints, GoogleClientConfig? client,
-        Func<DateTimeOffset>? clock = null, Func<bool>? online = null)
+        Func<DateTimeOffset>? clock = null, Func<bool>? online = null, Func<string?>? revision = null)
     {
         Directory.CreateDirectory(folder);
         outbox = Path.Combine(folder, "Outbox");
@@ -59,6 +63,7 @@ internal sealed class BackupService : IDisposable
         this.snapshot = snapshot;
         this.clock = clock ?? (() => DateTimeOffset.UtcNow);
         this.online = online ?? (() => System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable());
+        this.revision = revision;
         if (client is not null) auth = new GoogleAuth(http, endpoints, client, this.clock);
         cloudFactory = token => new DriveClient(http, endpoints, (force, cancellation) => auth!.AccessTokenAsync(token, force, cancellation));
         store.ResetInterrupted();
@@ -73,6 +78,8 @@ internal sealed class BackupService : IDisposable
     // ---- Status ----------------------------------------------------------------------------------------------
 
     public bool Enabled => store.Get("enabled") != "0";
+    public bool AutoSyncEnabled => store.Get("auto_sync") == "1";
+    public bool NetworkAvailable => online();
     public string ScheduleTime => TimeOnly.TryParseExact(store.Get("time"), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t.ToString("HH:mm", CultureInfo.InvariantCulture) : "22:00";
     public int Retention => int.TryParse(store.Get("retention"), out var days) && days is >= 1 and <= 365 ? days : 30;
 
@@ -94,7 +101,7 @@ internal sealed class BackupService : IDisposable
     public IReadOnlyList<BackupRow> History(int limit = 500) => store.Backups(limit);
     public IReadOnlyList<ActivityRow> Activity(int limit = 500) => store.Activity(limit);
 
-    public void Configure(bool enabled, string time, int retention)
+    public void Configure(bool enabled, string time, int retention, bool? autoSync = null)
     {
         if (!TimeOnly.TryParseExact(time.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
             throw new InvalidOperationException("Enter the time as HH:MM, for example 22:00.");
@@ -102,6 +109,7 @@ internal sealed class BackupService : IDisposable
         store.Set("enabled", enabled ? "1" : "0");
         store.Set("time", parsed.ToString("HH:mm", CultureInfo.InvariantCulture));
         store.Set("retention", retention.ToString(CultureInfo.InvariantCulture));
+        if (autoSync is bool enabledOnChange) store.Set("auto_sync", enabledOnChange ? "1" : "0");
         store.Log(clock(), "Backup settings changed", $"{(enabled ? "On" : "Off")}, {parsed:HH\\:mm} India time, keep {retention} daily backups");
         Changed?.Invoke();
     }
@@ -152,6 +160,7 @@ internal sealed class BackupService : IDisposable
 
     public void SaveConnection(GoogleToken token)
     {
+        if (secrets.LoadToken()?.Email != token.Email) store.Remove("captured_revision");
         secrets.SaveToken(token);
         store.Remove("reconnect");
         store.Set("connected_at", clock().UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
@@ -195,31 +204,74 @@ internal sealed class BackupService : IDisposable
     /// <summary>The scheduler: call it about every 30 seconds. It starts the daily backup when due and retries pending uploads.</summary>
     public async Task TickAsync(CancellationToken cancellation = default)
     {
+        if (Interlocked.Exchange(ref ticking, 1) != 0) return;
         try { await TickCoreAsync(cancellation); }
         catch (Exception error) when (error is not OperationCanceledException)
         {
             // The scheduler must never take the app down; the problem is kept in the activity log.
             store.Log(clock(), "Backup check failed", error.Message, ok: false);
         }
+        finally { Volatile.Write(ref ticking, 0); }
     }
 
     private async Task TickCoreAsync(CancellationToken cancellation)
     {
         if (auth is null || secrets.LoadToken() is null || store.Get("reconnect") == "1") return;
         var now = clock();
+        bool isOnline = online();
+        bool reconnected = isOnline && Interlocked.Exchange(ref retryImmediately, 0) != 0;
+        if (reconnected) nextRetry = DateTimeOffset.MinValue;
         if (Enabled && ScheduleDue(now, out _) && now >= nextScheduledTry)
         {
             await BackupNowAsync(BackupKind.Scheduled, cancellation);
             return;
         }
-        if (now >= nextRetry && store.Pending().Count > 0 && online()) await RetryPendingAsync(cancellation);
+        if (AutoSyncEnabled && revision is not null && isOnline && now >= nextAutoTry && operation.CurrentCount != 0)
+        {
+            string? current = await Task.Run(revision, cancellation);
+            if (current != observedRevision)
+            {
+                observedRevision = current;
+                revisionObservedAt = now;
+            }
+            if (current is not null && current != store.Get("captured_revision")
+                && (reconnected || now - revisionObservedAt >= TimeSpan.FromSeconds(30)))
+            {
+                var result = await BackupNowAsync(BackupKind.Automatic, cancellation);
+                if (!result.Ok && result.Code != "Busy") nextAutoTry = now.AddMinutes(1);
+                return;
+            }
+        }
+        if (now >= nextRetry && store.Pending().Count > 0 && isOnline) await RetryPendingAsync(cancellation);
     }
 
     /// <summary>Call when the network comes back so pending uploads start without waiting.</summary>
-    public void NetworkRestored() => nextRetry = DateTimeOffset.MinValue;
+    public void NetworkRestored() => Interlocked.Exchange(ref retryImmediately, 1);
 
     public Task<BackupOutcome> BackupNowAsync(BackupKind kind = BackupKind.Manual, CancellationToken cancellation = default) =>
         Task.Run(() => RunBackupAsync(kind, cancellation), CancellationToken.None);
+
+    public async Task ExportEncryptedBackupAsync(string destination, CancellationToken cancellation = default)
+    {
+        if (!operation.Wait(0)) throw new BackupBusyException();
+        var plain = Path.Combine(work, Guid.NewGuid().ToString("N") + ".sqlite");
+        var staged = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            var key = secrets.LoadKey() ?? throw new RecoveryKeyRequiredException();
+            await SnapshotAsync(plain, cancellation);
+            BackupCrypto.Encrypt(plain, staged, key);
+            BackupCrypto.Verify(staged, key);
+            File.Move(staged, destination);
+            store.Log(clock(), "Encrypted backup exported", Path.GetFileName(destination));
+        }
+        finally
+        {
+            TryDelete(plain);
+            TryDelete(staged);
+            operation.Release();
+        }
+    }
 
     private async Task<BackupOutcome> RunBackupAsync(BackupKind kind, CancellationToken cancellation)
     {
@@ -260,6 +312,11 @@ internal sealed class BackupService : IDisposable
                     ["at"] = now.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture), ["kid"] = BackupCrypto.KeyIdText(key)
                 });
                 store.SetLocal(id, "Verified", meta.Name, name, encrypted, info.Length, Hash(encrypted), sidecar);
+                if (revision is not null)
+                {
+                    using var captured = new Sqlite(plain, readOnly: true);
+                    store.Set("captured_revision", DataStore.BackupRevision(captured));
+                }
                 if (slot is not null) store.Set("last_slot", slot);
             }
             catch (Exception error) when (error is not OperationCanceledException)
@@ -409,7 +466,7 @@ internal sealed class BackupService : IDisposable
     {
         Changed?.Invoke();
         if (outcome.Code is "Busy" or "Nothing") return outcome;
-        if (kind == BackupKind.Scheduled && !outcome.Ok && lastNoticeCode == outcome.Code) return outcome;
+        if (kind != BackupKind.Manual && !outcome.Ok && lastNoticeCode == outcome.Code) return outcome;
         lastNoticeCode = outcome.Ok ? "" : outcome.Code;
         Notice?.Invoke(new BackupNotice(outcome.Code, detail, outcome.Ok));
         return outcome;

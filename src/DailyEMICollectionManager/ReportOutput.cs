@@ -24,7 +24,7 @@ public partial class MainWindow
             FontSize = 10, ColumnWidth = printer.PrintableAreaWidth };
         document.Blocks.Add(new Paragraph(new Run(T("All Customer Report"))) { FontSize = 19, FontWeight = FontWeights.Bold });
         document.Blocks.Add(new Paragraph(new Run(Format("Payments {0} to {1} · Balances through {1}",
-            DataStore.Iso(from), DataStore.Iso(through)))));
+            DisplayDate(from), DisplayDate(through)))));
         foreach (var item in report)
         {
             document.Blocks.Add(new Paragraph(new Run(T(item.Name))) { FontSize = 14, FontWeight = FontWeights.Bold, KeepWithNext = true });

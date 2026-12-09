@@ -2,6 +2,7 @@
 param(
     [string]$Dotnet = 'dotnet',
     [string]$Iscc = 'ISCC.exe',
+    [string]$GoogleDesktopClient,
     [ValidatePattern('^[A-Fa-f0-9]{40}$')]
     [string]$CertificateThumbprint,
     [string]$SignTool = 'signtool.exe',
@@ -33,6 +34,18 @@ if ($LASTEXITCODE -ne 0) { throw 'Application publishing failed.' }
 
 $installer = Join-Path $root 'installer\DailyEMICollectionManager.iss'
 $compilerArgs = @("/DProductVersion=$version")
+if (!$GoogleDesktopClient -and (Test-Path -LiteralPath (Join-Path $root 'google-client.json'))) {
+    $GoogleDesktopClient = Join-Path $root 'google-client.json'
+}
+if ($GoogleDesktopClient) {
+    $clientPath = (Resolve-Path -LiteralPath $GoogleDesktopClient).Path
+    $client = (Get-Content -Raw -LiteralPath $clientPath | ConvertFrom-Json).installed
+    if ($client.client_id -notmatch '^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$' -or
+        !$client.client_secret -or 'http://localhost' -notin $client.redirect_uris) {
+        throw 'Provide the OAuth JSON downloaded from Google for a Desktop app client.'
+    }
+    $compilerArgs += "/DGoogleClientFile=$clientPath"
+}
 if ($CertificateThumbprint) {
     $signer = (Get-Command $SignTool -CommandType Application).Source
     $app = Join-Path $publish 'DailyEMICollectionManager.exe'

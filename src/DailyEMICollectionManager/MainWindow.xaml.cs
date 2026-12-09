@@ -104,9 +104,12 @@ public partial class MainWindow : Window
             signInLanguage = null;
             section = "Daily Collection";
             collectionSearch = "";
-            collectionDate = null;
+            collectionRange = 0;
+            paymentRange = 0;
             collectionFilter = 0;
             paymentRange = 0;
+            paymentSearch = "";
+            paymentShow = 0;
             paymentFrom = null;
             paymentTo = null;
             RenderWorkspace();
@@ -255,7 +258,7 @@ public partial class MainWindow : Window
         Grid.SetColumn(content, 1);
         Root.Children.Add(content);
         var heading = new DockPanel { Margin = new Thickness(0, 0, 0, 15) };
-        if (user.IsAdmin && section is not ("Administration" or BackupSection))
+        if (user.IsAdmin && section != "Administration")
         {
             var scope = section switch { "Customers" => "Customer", "Finance accounts" => "Finance account", _ => section };
             var configure = Button("Configure fields", () => ManageFields(scope, this));
@@ -264,7 +267,7 @@ public partial class MainWindow : Window
             heading.Children.Add(configure);
         }
         var title = new StackPanel();
-        title.Children.Add(RawText(Today.ToString("dddd, d MMMM yyyy", CultureInfo.GetCultureInfo(language == "gu" ? "gu-IN" : "en-IN")), 13, Green, 0, true));
+        title.Children.Add(RawText(DisplayDate(Today), 13, Green, 0, true));
         title.Children.Add(Text(section, 32, Ink, 5, true));
         heading.Children.Add(title);
         DockPanel.SetDock(heading, Dock.Top);
@@ -322,31 +325,34 @@ public partial class MainWindow : Window
     }
 
     private static readonly string[] PaymentRanges =
-        ["Today", "Yesterday", "Last 7 days", "This month", "Last month", "All dates", "Custom range"];
+        ["Today", "Tomorrow", "Yesterday", "Last 7 days", "This month", "Last month", "All dates", "Custom range"];
     private int paymentRange;
+    private string paymentSearch = "";
+    private int paymentShow;
     private DateOnly? paymentFrom;
     private DateOnly? paymentTo;
 
     // Collected-date period for Payment history. Null means every date.
-    private (DateOnly From, DateOnly To)? PaymentPeriod()
+    private static (DateOnly From, DateOnly To)? DatePeriod(string preset, DateOnly? from, DateOnly? to)
     {
         var today = Today;
         var month = new DateOnly(today.Year, today.Month, 1);
-        return paymentRange switch
+        return preset switch
         {
-            0 => (today, today),
-            1 => (today.AddDays(-1), today.AddDays(-1)),
-            2 => (today.AddDays(-6), today),
-            3 => (month, today),
-            4 => (month.AddMonths(-1), month.AddDays(-1)),
-            5 => null,
-            _ => (paymentFrom ?? today, paymentTo ?? today),
+            "Tomorrow" => (today.AddDays(1), today.AddDays(1)),
+            "Yesterday" => (today.AddDays(-1), today.AddDays(-1)),
+            "Last 7 days" => (today.AddDays(-6), today),
+            "This month" => (month, today),
+            "Last month" => (month.AddMonths(-1), month.AddDays(-1)),
+            "All dates" => null,
+            "Custom range" => (from ?? today, to ?? today),
+            _ => (today, today),
         };
     }
 
     private void ShowPayments(DockPanel panel)
     {
-        var period = PaymentPeriod();
+        var period = DatePeriod(PaymentRanges[paymentRange], paymentFrom, paymentTo);
         const string query = """
             SELECT p.id,p.paid_on,a.reference,c.name,p.amount,p.method,p.payment_reference,u.username,
                 CASE WHEN r.payment_id IS NULL THEN 'Posted' ELSE 'Reversed' END,r.reversed_on,r.reason
@@ -371,8 +377,8 @@ public partial class MainWindow : Window
         choice.SelectionChanged += (_, _) => { paymentRange = choice.SelectedIndex; Safe(RenderWorkspace); };
         if (paymentRange == PaymentRanges.Length - 1)
         {
-            var from = FilterInput(controls, "From", BusinessDatePicker(paymentFrom ?? Today));
-            var to = FilterInput(controls, "To", BusinessDatePicker(paymentTo ?? Today));
+            var from = FilterInput(controls, "From", BusinessDatePicker(paymentFrom ?? Today, allowFuture: true));
+            var to = FilterInput(controls, "To", BusinessDatePicker(paymentTo ?? Today, allowFuture: true));
             var apply = Button("Apply Filters", () =>
             {
                 var start = PickerDate(from);
@@ -387,8 +393,8 @@ public partial class MainWindow : Window
         }
         else if (period is { } shown)
         {
-            var label = RawText(Format("{0} to {1}", shown.From.ToString("d MMM yyyy", DisplayCulture),
-                shown.To.ToString("d MMM yyyy", DisplayCulture)), 14, Muted);
+            var label = RawText(shown.From == shown.To ? DisplayDate(shown.From) :
+                Format("{0} to {1}", DisplayDate(shown.From), DisplayDate(shown.To)), 14, Muted);
             label.VerticalAlignment = VerticalAlignment.Bottom;
             label.Margin = new Thickness(4, 0, 0, 8);
             controls.Children.Add(label);
@@ -400,9 +406,31 @@ public partial class MainWindow : Window
         if (Store.RequireUser().IsAdmin)
             Toolbar(panel, receipt, fields, Button("Reverse payment", () => ReversePayment(SelectedId(list!))));
         else Toolbar(panel, receipt, fields);
-        list = PlaceGrid(panel, rows,
-            ["ID", "Date", "Account", "Customer", "Amount", "Method", "Payment reference", "Collector", "Status", "Reversed on", "Reason"], [4],
-            period is null ? "No payments recorded." : "No payments in this period. Choose All dates to see every payment.");
+        var shows = new[] { "All payments", "Posted", "Reversed" };
+        var show = FilterInput(controls, "Show", new ComboBox { ItemsSource = shows.Select(T).ToArray(), SelectedIndex = paymentShow, MinWidth = 150 });
+        var search = FilterInput(controls, "Search by customer, account, amount, method, collector, or reference",
+            new TextBox { Text = paymentSearch, MaxLength = 150, MinWidth = 360 });
+        var host = new DockPanel();
+        panel.Children.Add(host);
+        void Fill()
+        {
+            host.Children.Clear();
+            var words = paymentSearch.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var matches = rows.Where(row =>
+            {
+                if (paymentShow == 1 && !Equals(row[8], "Posted")) return false;
+                if (paymentShow == 2 && !Equals(row[8], "Reversed")) return false;
+                var amount = currency.Format((long)row[4]!);
+                var text = string.Join(' ', row.Select(value => Convert.ToString(value, CultureInfo.InvariantCulture))) + " " + amount + " " + amount.Replace(",", "");
+                return words.All(word => text.Contains(word, StringComparison.CurrentCultureIgnoreCase));
+            }).ToList();
+            list = PlaceGrid(host, matches,
+                ["ID", "Date", "Account", "Customer", "Amount", "Method", "Payment reference", "Collector", "Status", "Reversed on", "Reason"], [4],
+                rows.Count > 0 ? "No payments match your search." : period is null ? "No payments recorded." : "No payments in this period. Choose All dates to see every payment.", search: false);
+        }
+        show.SelectionChanged += (_, _) => { paymentShow = Math.Max(0, show.SelectedIndex); Fill(); };
+        search.TextChanged += (_, _) => { paymentSearch = search.Text; Fill(); };
+        Fill();
     }
 
     private void ReversePayment(long id)
@@ -454,10 +482,10 @@ public partial class MainWindow : Window
             LEFT JOIN field_definitions p ON p.id=f.parent_id ORDER BY f.display_order,f.id
             """);
         var tabs = new TabControl();
-        tabs.Items.Add(new TabItem { Header = T("Audit history"), Content = Table(
+        tabs.Items.Add(new TabItem { Header = T("Audit history"), Content = WithSearch(Table(
             Store.Read("SELECT occurred_at,actor,action,detail FROM audit ORDER BY id DESC"),
-            ["Time", "User", "Action", "Details"], []) });
-        tabs.Items.Add(new TabItem { Header = T("Custom fields"), Content = Table(fields, ["Field", "Form", "Type", "Depends on"], []) });
+            ["Time", "User", "Action", "Details"], [])) });
+        tabs.Items.Add(new TabItem { Header = T("Custom fields"), Content = WithSearch(Table(fields, ["Field", "Form", "Type", "Depends on"], [])) });
         panel.Children.Add(tabs);
     }
 
@@ -606,7 +634,30 @@ public partial class MainWindow : Window
 
     private static long SelectedId(DataGrid grid) => long.Parse(Selected(grid, "ID"), CultureInfo.InvariantCulture);
 
-    private DataGrid PlaceGrid(DockPanel panel, List<object?[]> rows, string[] headings, int[] currency, string empty)
+    /// <summary>Puts a search box above a table. It keeps rows where every word appears in some column; sorting still works.</summary>
+    private DockPanel WithSearch(DataGrid grid)
+    {
+        var box = new TextBox { MaxLength = 150, MinHeight = 32, MinWidth = 300, MaxWidth = 420, Padding = new Thickness(8, 5, 8, 5),
+            Margin = new Thickness(0, 0, 0, 8), HorizontalAlignment = HorizontalAlignment.Left, ToolTip = T("Search this list") };
+        AutomationProperties.SetName(box, T("Search this list"));
+        var host = new DockPanel();
+        DockPanel.SetDock(box, Dock.Top);
+        host.Children.Add(box);
+        host.Children.Add(grid);
+        static string Literal(string word) =>
+            word.Replace("'", "''").Replace("[", "[[]").Replace("*", "[*]").Replace("%", "[%]");
+        box.TextChanged += (_, _) =>
+        {
+            if (grid.ItemsSource is not DataView view) return;
+            var columns = view.Table!.Columns.Cast<DataColumn>().Where(column => column.DataType == typeof(string)).Select(column => column.ColumnName).ToList();
+            var words = box.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            view.RowFilter = string.Join(" AND ", words.Select(word =>
+                "(" + string.Join(" OR ", columns.Select(column => $"[{column}] LIKE '%{Literal(word)}%'")) + ")"));
+        };
+        return host;
+    }
+
+    private DataGrid PlaceGrid(DockPanel panel, List<object?[]> rows, string[] headings, int[] currency, string empty, bool search = true)
     {
         if (rows.Count == 0)
         {
@@ -616,7 +667,7 @@ public partial class MainWindow : Window
             panel.Children.Add(message);
         }
         var grid = Table(rows, headings, currency);
-        panel.Children.Add(grid);
+        panel.Children.Add(search && rows.Count > 0 ? WithSearch(grid) : grid);
         return grid;
     }
 
@@ -624,9 +675,17 @@ public partial class MainWindow : Window
     {
         var data = new DataTable { Locale = CultureInfo.InvariantCulture };
         foreach (var heading in headings) data.Columns.Add(heading, typeof(string));
+        // Amounts and IDs show as text, so each gets a hidden numeric twin that the column sorts by.
+        var numeric = Enumerable.Range(0, headings.Length).Where(i => currency.Contains(i) || headings[i] == "ID").ToArray();
+        foreach (var i in numeric) data.Columns.Add("~" + headings[i], typeof(long));
         foreach (var row in rows)
-            data.Rows.Add(row.Select((value, index) => value is long number && currency.Contains(index)
+        {
+            var added = data.Rows.Add(row.Select((value, index) => value is long number && currency.Contains(index)
                 ? this.currency.Format(number) : DisplayValue(headings[index], value)).Cast<object>().ToArray());
+            foreach (var i in numeric)
+                if (long.TryParse(Convert.ToString(row[i], CultureInfo.InvariantCulture), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+                    added["~" + headings[i]] = number;
+        }
         var grid = new DataGrid { ItemsSource = data.DefaultView, MaxHeight = maxHeight, EnableRowVirtualization = true,
             AutoGenerateColumns = false, ColumnWidth = new DataGridLength(1, DataGridLengthUnitType.Star), MinColumnWidth = 80 };
         ConfigureGrid(grid);
@@ -634,7 +693,7 @@ public partial class MainWindow : Window
         {
             string heading = headings[i];
             grid.Columns.Add(new DataGridTextColumn { Header = T(heading), Binding = new Binding($"[{heading}]"),
-                SortMemberPath = heading, CanUserSort = !currency.Contains(i) && heading != "ID" });
+                SortMemberPath = numeric.Contains(i) ? "~" + heading : heading });
         }
         return grid;
     }
@@ -642,6 +701,11 @@ public partial class MainWindow : Window
     private string DisplayValue(string column, object? value)
     {
         var text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
+        if (column is "Date" or "Due date" or "Disbursement date" or "First due" or "EMI effective from" or "Oldest unpaid due date" or "Reversed on"
+            && DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            return DisplayDate(date);
+        if (column == "Time" && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var timestamp))
+            return LocalTime(timestamp);
         return column is "Status" or "Method" or "Role" or "Type" or "Action" or "Form" or "Required"
             || text == "Grand totals" ? T(text) : text;
     }

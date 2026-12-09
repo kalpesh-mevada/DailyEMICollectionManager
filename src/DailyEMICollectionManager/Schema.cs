@@ -119,6 +119,42 @@ internal static class Schema
             field_id INTEGER NOT NULL REFERENCES field_definitions, record_key TEXT NOT NULL,
             value TEXT, option_id INTEGER REFERENCES field_options,
             CHECK((value IS NULL) != (option_id IS NULL)), PRIMARY KEY(field_id,record_key));
+        """,
+        """
+        CREATE TABLE field_definitions_v6(
+            id INTEGER PRIMARY KEY, scope TEXT NOT NULL CHECK(scope IN
+                ('Customer','Finance account','Daily Collection','Overdue','Payment history',
+                 'All Customer Report','Administration','Profile Settings','Backup & Restore')),
+            label TEXT NOT NULL COLLATE NOCASE,
+            kind TEXT NOT NULL CHECK(kind IN ('Text','Integer','Decimal','Percentage','Picklist','Dependent Picklist')),
+            parent_id INTEGER REFERENCES field_definitions_v6, required INTEGER NOT NULL DEFAULT 0,
+            display_order INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, UNIQUE(scope,label));
+        CREATE TABLE field_options_v6(
+            id INTEGER PRIMARY KEY, field_id INTEGER NOT NULL REFERENCES field_definitions_v6,
+            label TEXT NOT NULL COLLATE NOCASE, parent_option_id INTEGER REFERENCES field_options_v6,
+            active INTEGER NOT NULL DEFAULT 1);
+        CREATE TABLE field_values_v6(
+            field_id INTEGER NOT NULL REFERENCES field_definitions_v6, customer_id INTEGER REFERENCES customers,
+            account_id INTEGER REFERENCES accounts, value TEXT, option_id INTEGER REFERENCES field_options_v6,
+            CHECK((customer_id IS NULL) != (account_id IS NULL)), CHECK((value IS NULL) != (option_id IS NULL)),
+            UNIQUE(field_id,customer_id), UNIQUE(field_id,account_id));
+        CREATE TABLE module_field_values_v6(
+            field_id INTEGER NOT NULL REFERENCES field_definitions_v6, record_key TEXT NOT NULL,
+            value TEXT, option_id INTEGER REFERENCES field_options_v6,
+            CHECK((value IS NULL) != (option_id IS NULL)), PRIMARY KEY(field_id,record_key));
+        INSERT INTO field_definitions_v6 SELECT * FROM field_definitions;
+        INSERT INTO field_options_v6 SELECT * FROM field_options;
+        INSERT INTO field_values_v6 SELECT * FROM field_values;
+        INSERT INTO module_field_values_v6 SELECT * FROM module_field_values;
+        DROP TABLE module_field_values;
+        DROP TABLE field_values;
+        DROP TABLE field_options;
+        DROP TABLE field_definitions;
+        ALTER TABLE field_definitions_v6 RENAME TO field_definitions;
+        ALTER TABLE field_options_v6 RENAME TO field_options;
+        ALTER TABLE field_values_v6 RENAME TO field_values;
+        ALTER TABLE module_field_values_v6 RENAME TO module_field_values;
+        CREATE UNIQUE INDEX field_option_label ON field_options(field_id,label,ifnull(parent_option_id,0));
         """
     ];
 }

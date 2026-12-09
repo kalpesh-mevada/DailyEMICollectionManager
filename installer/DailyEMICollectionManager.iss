@@ -1,5 +1,5 @@
 #ifndef ProductVersion
-  #define ProductVersion "1.6.0"
+  #define ProductVersion "1.8.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\artifacts\publish"
@@ -65,7 +65,9 @@ Source: "..\doc\User-Guide.pdf"; DestDir: "{app}\doc"; Flags: ignoreversion
 Source: "..\doc\User-Guide.gu.html"; DestDir: "{app}\doc"; Flags: ignoreversion
 Source: "..\doc\User-Guide.gu.pdf"; DestDir: "{app}\doc"; Flags: ignoreversion
 Source: "..\doc\images\gu\*.png"; DestDir: "{app}\doc\images\gu"; Flags: ignoreversion
-Source: "..\google-client.json"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+#ifdef GoogleClientFile
+Source: "{#GoogleClientFile}"; DestDir: "{app}"; DestName: "google-client.json"; Flags: ignoreversion
+#endif
 
 [Icons]
 Name: "{group}\{#ProductName}"; Filename: "{app}\DailyEMICollectionManager.exe"; WorkingDir: "{app}"

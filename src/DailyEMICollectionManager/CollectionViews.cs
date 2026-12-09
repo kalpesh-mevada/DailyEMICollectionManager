@@ -8,7 +8,10 @@ namespace DailyEMICollectionManager;
 
 public partial class MainWindow
 {
-    private DateOnly? collectionDate;
+    private static readonly string[] CollectionRanges = ["Today", "Tomorrow", "Yesterday", "Last 7 days", "This month", "Last month", "Custom range"];
+    private int collectionRange;
+    private DateOnly? collectionFrom;
+    private DateOnly? collectionTo;
     private int collectionFilter;
     private DateOnly? reportFrom;
     private DateOnly? reportThrough;
@@ -16,10 +19,11 @@ public partial class MainWindow
 
     private void ShowCollection(DockPanel panel)
     {
-        var date = collectionDate ?? Today;
-        var accounts = Store.CollectionAccounts(date);
+        var (from, date) = DatePeriod(CollectionRanges[collectionRange], collectionFrom, collectionTo)!.Value;
+        var accounts = Store.CollectionAccounts(from, date);
+        var pending = from != date ? "Selected Period Pending" : date == Today ? "Today’s Pending" : "Selected Day Pending";
         Summary(panel,
-            (date == Today ? "Today’s Pending" : "Selected Day Pending", currency.Format(accounts.Sum(a => a.Today))),
+            (pending, currency.Format(accounts.Sum(a => a.Today))),
             ("Previous Overdue", currency.Format(accounts.Sum(a => a.Overdue))),
             ("Total to Collect", currency.Format(accounts.Sum(a => a.AmountDue))),
             ("Total Outstanding", currency.Format(accounts.Sum(a => a.Outstanding))));
@@ -27,20 +31,34 @@ public partial class MainWindow
         var controls = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
         DockPanel.SetDock(controls, Dock.Top);
         panel.Children.Add(controls);
-        var datePicker = FilterInput(controls, "Collection date", BusinessDatePicker(date));
+        var choice = FilterInput(controls, "Collected date", new ComboBox
+        {
+            ItemsSource = CollectionRanges.Select(T).ToArray(), SelectedIndex = collectionRange, MinWidth = 145
+        });
+        choice.SelectionChanged += (_, _) => { collectionRange = choice.SelectedIndex; Safe(RenderWorkspace); };
+        if (CollectionRanges[collectionRange] == "Custom range")
+        {
+            var first = FilterInput(controls, "From", BusinessDatePicker(from, allowFuture: true));
+            var last = FilterInput(controls, "To", BusinessDatePicker(date, allowFuture: true));
+            var apply = Button("Apply Filters", () =>
+            {
+                var start = PickerDate(first);
+                var end = PickerDate(last);
+                if (start > end) throw new InvalidOperationException("The start date must be on or before the end date.");
+                collectionFrom = start;
+                collectionTo = end;
+                RenderWorkspace();
+            }, true);
+            apply.VerticalAlignment = VerticalAlignment.Bottom;
+            controls.Children.Add(apply);
+        }
         var filters = new[] { "Pending", "Overdue", "Collected", "All accounts" };
         var filter = FilterInput(controls, "Show", new ComboBox { ItemsSource = filters.Select(T).ToArray(), SelectedIndex = collectionFilter });
         var search = FilterInput(controls, "Search by customer name, mobile number, or account number",
             new TextBox { Text = collectionSearch, MaxLength = 150, MinWidth = 360 });
-        datePicker.SelectedDateChanged += (_, _) =>
+        if (collectionRange != 0)
         {
-            if (datePicker.SelectedDate is not DateTime selected) return;
-            collectionDate = DateOnly.FromDateTime(selected) == Today ? null : DateOnly.FromDateTime(selected);
-            Safe(RenderWorkspace);
-        };
-        if (date != Today)
-        {
-            var back = Button("Back to today", () => { collectionDate = null; RenderWorkspace(); });
+            var back = Button("Back to today", () => { collectionRange = 0; RenderWorkspace(); });
             back.VerticalAlignment = VerticalAlignment.Bottom;
             controls.Children.Add(back);
         }
@@ -60,17 +78,16 @@ public partial class MainWindow
         AddColumn("Mobile number", nameof(CollectionAccount.Mobile), 98);
         AddColumn("Account number", nameof(CollectionAccount.Reference), 96);
         var money = new ValueConverter(value => value is long amount ? currency.Format(amount) : "");
-        AddColumn("Selected Day Pending", nameof(CollectionAccount.Today), 91, money);
+        AddColumn(pending, nameof(CollectionAccount.Today), 91, money);
         AddColumn("Previous Overdue", nameof(CollectionAccount.Overdue), 90, money);
         AddColumn("Total to Collect", nameof(CollectionAccount.AmountDue), 94, money);
         AddColumn("Outstanding", nameof(CollectionAccount.Outstanding), 90, money);
-        if (date != Today)
+        AddColumn("Collected", nameof(CollectionAccount.Collected), 85, money);
+        if (date < Today)
             AddColumn("Later payment", nameof(CollectionAccount.LaterPaid), 152,
                 new ValueConverter(value => value is string days
                     ? Format("Paid on {0}", string.Join(", ", days.Split(',').Order().Select(day =>
-                        DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("d MMMM", DisplayCulture)))) : ""));
-        else
-            AddColumn("Collected", nameof(CollectionAccount.Collected), 85, money);
+                        DisplayDate(DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture))))) : ""));
         var pay = new FrameworkElementFactory(typeof(Button));
         pay.SetValue(ContentControl.ContentProperty, T("Collect Payment"));
         pay.SetResourceReference(FrameworkElement.StyleProperty, "AccentButtonStyle");
@@ -136,7 +153,7 @@ public partial class MainWindow
         }, true), Button("Custom fields", () => EditModuleFields("Overdue", DataStore.RecordKey(SelectedId(grid!)))));
         grid = PlaceGrid(panel, dashboard.Customers.Select(c => new object?[] { c.Id, c.Customer, c.Mobile, c.Amount,
             DataStore.Iso(c.Oldest), c.Days }).ToList(), ["ID", "Customer", "Mobile number", "Overdue amount",
-            "Oldest unpaid due date", "Days overdue"], [3], "No overdue instalments.");
+            "Oldest unpaid due date", "Days overdue"], [3], "No overdue instalments.", search: true);
     }
 
     private void ShowReports(DockPanel panel)
@@ -171,7 +188,7 @@ public partial class MainWindow
                 $"{DataStore.Iso(from)}:{DataStore.Iso(through)}:{statuses[reportFilter]}")));
         var tabs = new TabControl();
         foreach (var part in report)
-            tabs.Items.Add(new TabItem { Header = T(part.Name), Content = Table(part.Rows, part.Headers, part.MoneyColumns) });
+            tabs.Items.Add(new TabItem { Header = T(part.Name), Content = WithSearch(Table(part.Rows, part.Headers, part.MoneyColumns)) });
         panel.Children.Add(tabs);
     }
 
@@ -191,10 +208,11 @@ public partial class MainWindow
     }
 
     private CultureInfo DisplayCulture => CultureInfo.GetCultureInfo(language == "gu" ? "gu-IN" : "en-IN");
-    private static DatePicker BusinessDatePicker(DateOnly date) => new()
+    private DatePicker BusinessDatePicker(DateOnly date, bool allowFuture = false) => new()
     {
         SelectedDate = date.ToDateTime(TimeOnly.MinValue),
-        DisplayDateEnd = Today.ToDateTime(TimeOnly.MinValue), MinWidth = 125
+        DisplayDateEnd = allowFuture ? null : Today.ToDateTime(TimeOnly.MinValue), MinWidth = 125,
+        Language = DatePickerLanguage, SelectedDateFormat = DatePickerFormat.Short
     };
     private static DateOnly PickerDate(DatePicker picker) => picker.SelectedDate is DateTime value
         ? DateOnly.FromDateTime(value) : throw new InvalidOperationException("Choose a valid date.");

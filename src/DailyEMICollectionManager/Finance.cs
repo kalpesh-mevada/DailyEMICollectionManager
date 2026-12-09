@@ -152,25 +152,27 @@ internal sealed partial class DataStore
         )
         """;
 
-    public List<CollectionAccount> CollectionAccounts(DateOnly date) => Read(AsOf + """
+    public List<CollectionAccount> CollectionAccounts(DateOnly date) => CollectionAccounts(date, date);
+
+    public List<CollectionAccount> CollectionAccounts(DateOnly from, DateOnly date) => Read(AsOf + """
         , daily AS (
             SELECT p.account_id,SUM(p.amount) AS amount FROM payments p
             LEFT JOIN reversals rev ON rev.payment_id=p.id
-            WHERE p.paid_on=?1 AND (rev.reversed_on IS NULL OR rev.reversed_on>?1) GROUP BY p.account_id
+            WHERE p.paid_on BETWEEN ?3 AND ?1 AND (rev.reversed_on IS NULL OR rev.reversed_on>?1) GROUP BY p.account_id
         ), later AS (
             SELECT r.account_id,GROUP_CONCAT(DISTINCT p.paid_on) AS dates
             FROM remaining r JOIN allocations al ON al.installment_id=r.id JOIN payments p ON p.id=al.payment_id
             LEFT JOIN reversals rev ON rev.payment_id=p.id
-            WHERE r.due_date=?1 AND r.balance>0 AND p.paid_on>?1 AND p.paid_on<=?2
+            WHERE r.due_date BETWEEN ?3 AND ?1 AND r.balance>0 AND p.paid_on>?1 AND p.paid_on<=?2
                 AND (rev.reversed_on IS NULL OR rev.reversed_on>?2) GROUP BY r.account_id
         )
         SELECT a.id,a.reference,c.name,c.phone,
-            SUM(CASE WHEN r.due_date=?1 THEN r.balance ELSE 0 END),
-            SUM(CASE WHEN r.due_date<?1 THEN r.balance ELSE 0 END),SUM(r.balance),COALESCE(d.amount,0),l.dates
+            SUM(CASE WHEN r.due_date BETWEEN ?3 AND ?1 THEN r.balance ELSE 0 END),
+            SUM(CASE WHEN r.due_date<?3 THEN r.balance ELSE 0 END),SUM(r.balance),COALESCE(d.amount,0),l.dates
         FROM accounts a JOIN customers c ON c.id=a.customer_id JOIN remaining r ON r.account_id=a.id
         LEFT JOIN daily d ON d.account_id=a.id LEFT JOIN later l ON l.account_id=a.id
         GROUP BY a.id ORDER BY 6 DESC,5 DESC,c.name,a.reference
-        """, Iso(date), Iso(BusinessDate)).Select(row => new CollectionAccount((long)row[0]!, (string)row[1]!,
+        """, Iso(date), Iso(BusinessDate), Iso(from)).Select(row => new CollectionAccount((long)row[0]!, (string)row[1]!,
             (string)row[2]!, (string)row[3]!, (long)row[4]!, (long)row[5]!, (long)row[6]!, (long)row[7]!, (string?)row[8])).ToList();
 
     public CollectionDashboard Dashboard(DateOnly date)
