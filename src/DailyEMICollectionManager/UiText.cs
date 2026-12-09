@@ -551,6 +551,20 @@ internal static class UiText
         ["Page {0} of {1} · {2} rows"] = "{1}માંથી પાનું {0} · {2} પંક્તિઓ",
         ["All payments"] = "બધી ચુકવણીઓ",
         ["Search by customer, account, amount, method, collector, or reference"] = "ગ્રાહક, ખાતું, રકમ, પદ્ધતિ, વસૂલાત કરનાર કે સંદર્ભથી શોધો",
-        ["No payments match your search."] = "તમારી શોધ સાથે કોઈ ચુકવણી મેળ ખાતી નથી."
+        ["No payments match your search."] = "તમારી શોધ સાથે કોઈ ચુકવણી મેળ ખાતી નથી.",
+        ["Installment type"] = "હપ્તાનો પ્રકાર",
+        ["Daily"] = "દૈનિક",
+        ["Monthly"] = "માસિક",
+        ["Monthly EMI"] = "માસિક EMI",
+        ["Monthly installments fall due on the same day each month. Enter the EMI for each month."] = "માસિક હપ્તા દર મહિને એ જ તારીખે ભરવાના થાય છે. દરેક મહિનાનો EMI લખો.",
+        ["Enter a monthly EMI greater than zero and no higher than the amount given."] = "શૂન્યથી વધુ અને આપેલી રકમથી વધુ નહીં એવો માસિક EMI લખો.",
+        ["Use a monthly EMI that produces no more than 600 instalments."] = "૬૦૦થી વધુ હપ્તા ન થાય એવો માસિક EMI વાપરો.",
+        ["Choose Daily or Monthly installments."] = "દૈનિક કે માસિક હપ્તા પસંદ કરો.",
+        ["Sync to Google"] = "ગૂગલમાં સિંક કરો",
+        ["To sync directly with Google Drive, choose the Google sign-in file (google-client.json) from your IT person. You only do this once on this PC."] = "ગૂગલ ડ્રાઇવ સાથે સીધું સિંક કરવા, તમારા IT વ્યક્તિ પાસેથી મળેલી ગૂગલ સાઇન-ઇન ફાઇલ (google-client.json) પસંદ કરો. આ PC પર આ ફક્ત એકવાર કરવાનું છે.",
+        ["Choose the Google sign-in file"] = "ગૂગલ સાઇન-ઇન ફાઇલ પસંદ કરો",
+        ["Google sign-in file (*.json)|*.json"] = "ગૂગલ સાઇન-ઇન ફાઇલ (*.json)|*.json",
+        ["This is not a Google Desktop app sign-in file."] = "આ ગૂગલ Desktop app ની સાઇન-ઇન ફાઇલ નથી.",
+        ["Google sign-in file added"] = "ગૂગલ સાઇન-ઇન ફાઇલ ઉમેરાઈ"
     };
 }

@@ -1,3 +1,4 @@
+using System.Windows.Automation;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -45,16 +46,16 @@ public partial class MainWindow
         var accounts = Store.Read("""
             SELECT a.id,a.reference,c.name,a.disbursed_on,a.first_due,
                 COALESCE(a.daily_emi,(SELECT MAX(i.amount) FROM installments i WHERE i.account_id=a.id)),a.total,
-                COALESCE(a.daily_emi_effective,a.first_due)
+                COALESCE(a.daily_emi_effective,a.first_due),a.frequency
             FROM accounts a JOIN customers c ON c.id=a.customer_id ORDER BY a.reference
             """);
         var balances = Store.CollectionAccounts(Today).ToDictionary(a => a.Id);
         list = PlaceGrid(panel, accounts.Select(row =>
         {
             long balance = balances[(long)row[0]!].Outstanding;
-            return row.Concat([(long)row[6]! - balance, balance, balance == 0 ? "Closed" : "Open"]).ToArray();
+            return row.Take(8).Concat([(long)row[6]! - balance, balance, balance == 0 ? "Closed" : "Open", T((string)row[8]!)]).ToArray();
         }).ToList(), ["ID", "Account", "Customer", "Disbursement date", "First due", "Daily EMI", "Amount given", "EMI effective from",
-            "Received", "Outstanding", "Status"], [5, 6, 8, 9], "No finance accounts yet.");
+            "Received", "Outstanding", "Status", "Installment type"], [5, 6, 8, 9], "No finance accounts yet.");
     }
 
     private void AddAccount()
@@ -67,26 +68,43 @@ public partial class MainWindow
         var amount = Field(form.Body, CurrencyLabel("Amount given"), new TextBox());
         var disbursed = Field(form.Body, "Disbursement date", BusinessDatePicker(Today));
         var date = Field(form.Body, "First due date", BusinessDatePicker(Today, allowFuture: true));
+        var kinds = new[] { DataStore.Daily, DataStore.Monthly };
+        var frequency = Field(form.Body, "Installment type", new ComboBox { ItemsSource = kinds.Select(T).ToArray(), SelectedIndex = 0 });
         var emi = Field(form.Body, CurrencyLabel("Daily EMI"), new TextBox());
-        form.Body.Children.Add(Text("The app suggests 1%. You can enter a different daily EMI.", 13, Muted, 5));
+        var hint = Text("The app suggests 1%. You can enter a different daily EMI.", 13, Muted, 5);
+        form.Body.Children.Add(hint);
         var fields = FieldEditors(form.Body, "Finance account", null);
         bool suggesting = false;
         bool edited = false;
+        bool Monthly() => frequency.SelectedIndex == 1;
+        frequency.SelectionChanged += (_, _) =>
+        {
+            var label = CurrencyLabel(Monthly() ? "Monthly EMI" : "Daily EMI");
+            ((TextBlock)form.Body.Children[form.Body.Children.IndexOf(emi) - 1]).Text = label;
+            AutomationProperties.SetName(emi, label);
+            hint.Text = T(Monthly() ? "Monthly installments fall due on the same day each month. Enter the EMI for each month." : "The app suggests 1%. You can enter a different daily EMI.");
+            edited = false;
+            Suggest();
+        };
         amount.TextChanged += (_, _) => Suggest();
         emi.TextChanged += (_, _) => { if (!suggesting) edited = emi.Text.Length > 0; };
         Actions(form.Body).Children.Add(Button("Preview Schedule", () =>
         {
-            var lines = DataStore.Preview(currency.ParseInput(amount.Text), currency.ParseInput(emi.Text), PickerDate(date));
+            var lines = DataStore.Preview(currency.ParseInput(amount.Text), currency.ParseInput(emi.Text), PickerDate(date), kinds[frequency.SelectedIndex]);
             ShowEmiPreview(form.Window, lines);
         }, owner: form.Window));
         Submit(form, "Save EMI Account", () => Store.OpenFinance(Chosen(customer), reference.Text, currency.ParseInput(amount.Text), currency.ParseInput(emi.Text),
-            PickerDate(disbursed), PickerDate(date), fields()));
+            PickerDate(disbursed), PickerDate(date), fields(), kinds[frequency.SelectedIndex]));
 
         void Suggest()
         {
             if (edited) return;
             suggesting = true;
-            try { emi.Text = currency.FormatInput(DataStore.SuggestedEmi(currency.ParseInput(amount.Text))); }
+            try
+            {
+                if (Monthly()) emi.Clear();
+                else emi.Text = currency.FormatInput(DataStore.SuggestedEmi(currency.ParseInput(amount.Text)));
+            }
             catch (InvalidOperationException) { emi.Clear(); }
             finally { suggesting = false; }
         }
@@ -95,7 +113,7 @@ public partial class MainWindow
     private void ChangeDailyEmi(long id)
     {
         var account = Store.Read("""
-            SELECT reference,first_due,COALESCE(daily_emi,(SELECT MAX(amount) FROM installments WHERE account_id=a.id))
+            SELECT reference,first_due,COALESCE(daily_emi,(SELECT MAX(amount) FROM installments WHERE account_id=a.id)),frequency
             FROM accounts a WHERE id=?
             """, id).Single();
         var first = DateOnly.ParseExact((string)account[1]!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -103,7 +121,7 @@ public partial class MainWindow
         var form = Form("Change Daily EMI", 550);
         form.Body.Children.Add(RawText((string)account[0]!, 15, Ink, 8, true));
         form.Body.Children.Add(Text("Past instalments and instalments with payments keep their original amounts. The new EMI starts on the first available date.", 14, Muted, 10));
-        var emi = Field(form.Body, CurrencyLabel("Daily EMI"), new TextBox { Text = currency.FormatInput((long)account[2]!) });
+        var emi = Field(form.Body, CurrencyLabel(Equals(account[3], DataStore.Monthly) ? "Monthly EMI" : "Daily EMI"), new TextBox { Text = currency.FormatInput((long)account[2]!) });
         var effective = Field(form.Body, "Requested start date", BusinessDatePicker(start, allowFuture: true));
         effective.DisplayDateStart = start.ToDateTime(TimeOnly.MinValue);
         Actions(form.Body).Children.Add(Button("Preview Schedule", () =>

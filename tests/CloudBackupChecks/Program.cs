@@ -586,6 +586,14 @@ async Task DisconnectAndDownload()
     Assert(!File.Exists(Path.Combine(pc.Root, "Cloud", "google-account.bin")), "The saved Google sign-in was not deleted.");
     google.Email = "second@example.test";
     Assert((await pc.Cloud.ConnectAsync(google.OpenBrowser, default)).Email == "second@example.test" && pc.Cloud.Status().Connected, "Reconnecting with another account failed.");
+    google.ExpireAccessTokens();
+    Assert((await pc.Cloud.BackupNowAsync()).Ok, "The second account could not upload a backup after refreshing its sign-in.");
+    var secondSession = pc.Cloud.ConnectedSession()!;
+    var secondBackup = (await pc.Cloud.ListAsync(secondSession, default)).Single();
+    Assert(secondBackup.Id != file.Id && google.Nodes[secondBackup.Id].Owner == secondSession.Token.Email &&
+        secondBackup.Parent != file.Parent && PathOf(google, google.Nodes[secondBackup.Id]) == "Daily EMI Collector Manager Backup",
+        "Sync should store the backup in the selected Google account's My Drive folder.");
+    Assert(google.Nodes[file.Id].Owner == session.Token.Email, "Changing accounts should preserve the first account's backup.");
     Assert(pc.Cloud.Activity().Select(a => a.Event).Intersect(["Google Drive connected", "Google Drive disconnected", "Backup uploaded", "Backup downloaded"]).Count() == 4,
         "The activity log is missing events.");
     Console.WriteLine("Download keeps the backup encrypted, disconnect revokes and removes the sign-in, and another account can be connected.");

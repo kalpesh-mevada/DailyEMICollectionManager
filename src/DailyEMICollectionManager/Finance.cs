@@ -14,16 +14,26 @@ internal sealed partial class DataStore
     public static DateOnly BusinessDate => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, BusinessZone));
     public static long SuggestedEmi(long amount) => Math.Max(1, amount / 100 + (amount % 100 >= 50 ? 1 : 0));
 
-    public static List<EmiLine> Preview(long amount, long daily, DateOnly first)
+    public const string Daily = "Daily", Monthly = "Monthly";
+    private const int MaxMonthly = 600;
+
+    public static string CheckFrequency(string frequency) =>
+        frequency is Daily or Monthly ? frequency : throw new InvalidOperationException("Choose Daily or Monthly installments.");
+
+    /// <summary>Builds the instalments. Monthly dues fall on the same day each month; a day missing from a shorter month falls on its last day.</summary>
+    public static List<EmiLine> Preview(long amount, long emi, DateOnly first, string frequency = Daily)
     {
-        if (amount <= 0 || daily <= 0 || daily > amount)
-            throw new InvalidOperationException("Enter a daily EMI greater than zero and no higher than the amount given.");
-        long count = (amount - 1) / daily + 1;
-        if (count > 3660 || first.DayNumber + count - 1 > DateOnly.MaxValue.DayNumber)
-            throw new InvalidOperationException("Use a daily EMI that produces no more than 3,660 instalments.");
+        bool monthly = CheckFrequency(frequency) == Monthly;
+        if (amount <= 0 || emi <= 0 || emi > amount)
+            throw new InvalidOperationException(monthly ? "Enter a monthly EMI greater than zero and no higher than the amount given."
+                : "Enter a daily EMI greater than zero and no higher than the amount given.");
+        long count = (amount - 1) / emi + 1;
+        if (monthly ? count > MaxMonthly || first.AddMonths(0).Year + count / 12 + 1 > 9999 : count > 3660 || first.DayNumber + count - 1 > DateOnly.MaxValue.DayNumber)
+            throw new InvalidOperationException(monthly ? "Use a monthly EMI that produces no more than 600 instalments."
+                : "Use a daily EMI that produces no more than 3,660 instalments.");
         var rows = new List<EmiLine>((int)count);
         for (int index = 0; index < count; index++)
-            rows.Add(new EmiLine(first.AddDays(index), Math.Min(daily, amount - index * daily)));
+            rows.Add(new EmiLine(monthly ? first.AddMonths(index) : first.AddDays(index), Math.Min(emi, amount - index * emi)));
         return rows;
     }
 
@@ -54,12 +64,12 @@ internal sealed partial class DataStore
     }
 
     public void OpenFinance(long customer, string reference, long amount, long emi, DateOnly disbursed, DateOnly first,
-        IReadOnlyDictionary<long, FieldValue>? fields = null)
+        IReadOnlyDictionary<long, FieldValue>? fields = null, string frequency = Daily)
     {
         RequireUser();
         if (disbursed > BusinessDate || first < disbursed)
             throw new InvalidOperationException("Choose a disbursement date through today and a first due date on or after disbursement.");
-        CreateAccount(customer, reference, amount, disbursed, emi, Preview(amount, emi, first), fields);
+        CreateAccount(customer, reference, amount, disbursed, emi, Preview(amount, emi, first, frequency), fields, frequency);
     }
 
     public void AddAccount(long customer, string reference, long total, int count, DateOnly first)
@@ -72,16 +82,16 @@ internal sealed partial class DataStore
     }
 
     private void CreateAccount(long customer, string reference, long amount, DateOnly? disbursed, long emi, List<EmiLine> schedule,
-        IReadOnlyDictionary<long, FieldValue>? fields)
+        IReadOnlyDictionary<long, FieldValue>? fields, string frequency = Daily)
     {
         reference = Required(reference, "Account number");
         Write("Account opened", reference, () =>
         {
             Db.Run("""
-                INSERT INTO accounts(reference,customer_id,total,first_due,installment_count,disbursed_on,daily_emi,daily_emi_effective)
-                VALUES(?,?,?,?,?,?,?,?)
+                INSERT INTO accounts(reference,customer_id,total,first_due,installment_count,disbursed_on,daily_emi,daily_emi_effective,frequency)
+                VALUES(?,?,?,?,?,?,?,?,?)
                 """, reference, customer, amount, Iso(schedule[0].Due), schedule.Count, disbursed is { } day ? Iso(day) : null,
-                emi, Iso(schedule[0].Due));
+                emi, Iso(schedule[0].Due), CheckFrequency(frequency));
             long id = Db.LastId;
             foreach (var line in schedule)
                 Db.Run("INSERT INTO installments(account_id,due_date,amount) VALUES(?,?,?)", id, Iso(line.Due), line.Amount);
@@ -94,17 +104,19 @@ internal sealed partial class DataStore
         if (effective < today)
             throw new InvalidOperationException("Choose today or a later date for the new daily EMI.");
         var summary = Read("""
-            SELECT a.total,a.first_due,
+            SELECT a.total,a.first_due,a.frequency,
                 (SELECT MAX(i.due_date) FROM installments i JOIN allocations al ON al.installment_id=i.id WHERE i.account_id=a.id)
             FROM accounts a WHERE a.id=?
             """, account).Single();
         long amount = (long)summary[0]!;
+        string frequency = (string)summary[2]!;
         if (emi <= 0 || emi > amount)
-            throw new InvalidOperationException("Enter a daily EMI greater than zero and no higher than the amount given.");
+            throw new InvalidOperationException(frequency == Monthly ? "Enter a monthly EMI greater than zero and no higher than the amount given."
+                : "Enter a daily EMI greater than zero and no higher than the amount given.");
 
         var first = DateOnly.ParseExact((string)summary[1]!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         var start = effective < first ? first : effective;
-        if (summary[2] is string protectedDate)
+        if (summary[3] is string protectedDate)
         {
             var lastAllocation = DateOnly.ParseExact(protectedDate, "yyyy-MM-dd", CultureInfo.InvariantCulture);
             if (lastAllocation == DateOnly.MaxValue)
@@ -119,9 +131,10 @@ internal sealed partial class DataStore
         if (rescheduled == 0)
             throw new InvalidOperationException("There are no unallocated instalments to reschedule from this date.");
         int preserved = (int)(long)remaining[0]!;
-        var schedule = Preview(rescheduled, Math.Min(emi, rescheduled), start);
-        if (preserved + schedule.Count > 3660)
-            throw new InvalidOperationException("Use a daily EMI that produces no more than 3,660 instalments.");
+        var schedule = Preview(rescheduled, Math.Min(emi, rescheduled), start, frequency);
+        if (preserved + schedule.Count > (frequency == Monthly ? MaxMonthly : 3660))
+            throw new InvalidOperationException(frequency == Monthly ? "Use a monthly EMI that produces no more than 600 instalments."
+                : "Use a daily EMI that produces no more than 3,660 instalments.");
         return new EmiRevision(start, preserved, schedule);
     }
 

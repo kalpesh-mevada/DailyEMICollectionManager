@@ -155,6 +155,9 @@ internal static class Schema
         ALTER TABLE field_values_v6 RENAME TO field_values;
         ALTER TABLE module_field_values_v6 RENAME TO module_field_values;
         CREATE UNIQUE INDEX field_option_label ON field_options(field_id,label,ifnull(parent_option_id,0));
+        """,
+        """
+        ALTER TABLE accounts ADD COLUMN frequency TEXT NOT NULL DEFAULT 'Daily' CHECK(frequency IN ('Daily','Monthly'));
         """
     ];
 }

@@ -145,8 +145,9 @@ public partial class MainWindow
         if (!status.Configured)
         {
             AddNote(panel, "This installation uses browser uploads. The app saves an encrypted copy for you to upload in Google Drive.", false);
-            syncNowButton = Button("Upload backup in browser", () => RunAsync(BackupThroughBrowserAsync), true);
-            Toolbar(panel, syncNowButton, Button("Restore from Google Drive", () => RunAsync(() => RestoreFromDriveAsync(false))));
+            syncNowButton = Button("Sync to Google", () => RunAsync(SetUpAndSyncAsync), true);
+            Toolbar(panel, syncNowButton, Button("Upload backup in browser", () => RunAsync(BackupThroughBrowserAsync)),
+                Button("Restore from Google Drive", () => RunAsync(() => RestoreFromDriveAsync(false))));
         }
         else
         {
@@ -289,6 +290,31 @@ public partial class MainWindow
     {
         var folderId = await Cloud.GetBackupFolderIdAsync();
         await OpenBrowser(new Uri($"https://drive.google.com/drive/folders/{Uri.EscapeDataString(folderId)}"));
+    }
+
+    /// <summary>Direct sync for an installation that has no Google sign-in file yet: ask for it once, keep it, then sign in and upload.</summary>
+    private async Task SetUpAndSyncAsync()
+    {
+        Store.RequireAdmin();
+        if (!Cloud.Configured)
+        {
+            var client = GoogleClientConfig.Load(AppContext.BaseDirectory, dataPath);
+            if (client is null)
+            {
+                MessageBox.Show(this, T("To sync directly with Google Drive, choose the Google sign-in file (google-client.json) from your IT person. You only do this once on this PC."),
+                    T("Sync to Google"), MessageBoxButton.OK, MessageBoxImage.Information);
+                var picker = new OpenFileDialog { Title = T("Choose the Google sign-in file"), Filter = T("Google sign-in file (*.json)|*.json") };
+                if (picker.ShowDialog(this) != true) return;
+                client = GoogleClientConfig.LoadFile(picker.FileName)
+                    ?? throw new InvalidOperationException("This is not a Google Desktop app sign-in file.");
+                Directory.CreateDirectory(dataPath);
+                File.Copy(picker.FileName, Path.Combine(dataPath, GoogleClientConfig.FileName), overwrite: true);
+            }
+            Cloud.UseClient(client);
+            Store.RecordActivity("Google sign-in file added", "");
+        }
+        await SyncGoogleAsync();
+        RenderWorkspace();
     }
 
     private async Task BackupThroughBrowserAsync()

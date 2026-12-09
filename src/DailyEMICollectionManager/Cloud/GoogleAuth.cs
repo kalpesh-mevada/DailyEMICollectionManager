@@ -34,16 +34,21 @@ internal sealed record GoogleClientConfig(string ClientId, string ClientSecret)
     public static GoogleClientConfig? Load(params string[] folders)
     {
         foreach (var folder in folders)
+            if (LoadFile(Path.Combine(folder, FileName)) is { } client) return client;
+        return null;
+    }
+
+    public static GoogleClientConfig? LoadFile(string path)
+    {
         {
             try
             {
-                var path = Path.Combine(folder, FileName);
-                if (!File.Exists(path)) continue;
+                if (!File.Exists(path)) return null;
                 using var document = JsonDocument.Parse(File.ReadAllBytes(path));
                 var root = document.RootElement;
-                if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("web", out _)) continue;
+                if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("web", out _)) return null;
                 if (root.TryGetProperty("installed", out var inner)) root = inner;
-                if (root.ValueKind != JsonValueKind.Object) continue;
+                if (root.ValueKind != JsonValueKind.Object) return null;
                 var id = root.TryGetProperty("client_id", out var a) ? a.GetString() : null;
                 var secret = root.TryGetProperty("client_secret", out var b) ? b.GetString() : null;
                 if (!string.IsNullOrWhiteSpace(id)) return new GoogleClientConfig(id!, secret ?? "");

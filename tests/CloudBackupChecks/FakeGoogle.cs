@@ -15,6 +15,7 @@ sealed class FakeGoogle : HttpMessageHandler
     public sealed class Node
     {
         public required string Id, Name;
+        public string Owner = "owner@example.test";
         public bool IsFolder;
         public string? Parent;
         public Dictionary<string, string> Props = [];
@@ -28,10 +29,11 @@ sealed class FakeGoogle : HttpMessageHandler
     public TaskCompletionSource? UploadGate;
     public int SessionsStarted, RevokeCalls, TokenRefreshes;
     public string Email = "owner@example.test";
-    private readonly HashSet<string> validAccess = [];
+    private readonly Dictionary<string, string> validAccess = [];
+    private readonly Dictionary<string, string> refreshAccounts = [];
     private string challenge = "";
     private int counter = 1;
-    private readonly Dictionary<string, JsonElement> sessions = [];
+    private readonly Dictionary<string, (string Owner, JsonElement Metadata)> sessions = [];
 
     public IEnumerable<Node> Files => Nodes.Values.Where(n => !n.IsFolder);
     public IEnumerable<Node> Folders => Nodes.Values.Where(n => n.IsFolder);
@@ -64,36 +66,42 @@ sealed class FakeGoogle : HttpMessageHandler
         if (uri.Host == "oauth.fake") return await OAuth(request, uri);
         if (uri.AbsolutePath.Contains("permissions", StringComparison.OrdinalIgnoreCase)) return Reply(HttpStatusCode.InternalServerError, "{}");
         var token = request.Headers.Authorization?.Parameter ?? "";
-        if (!validAccess.Contains(token)) return Error(HttpStatusCode.Unauthorized, "authError");
+        if (!validAccess.TryGetValue(token, out var owner)) return Error(HttpStatusCode.Unauthorized, "authError");
         var path = uri.AbsolutePath;
         var query = HttpUtility.ParseQueryString(uri.Query);
         if (request.Method == HttpMethod.Get && path == "/drive/v3/files")
         {
-            var matches = Match(query["q"] ?? "").OrderByDescending(n => n.Created).ToList();
+            var matches = Match(query["q"] ?? "", owner).OrderByDescending(n => n.Created).ToList();
             return Reply(HttpStatusCode.OK, JsonSerializer.Serialize(new { files = matches.Select(Describe).ToList() }));
         }
         if (request.Method == HttpMethod.Post && path == "/drive/v3/files")
         {
             using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellation));
-            var folder = Add(body.RootElement.GetProperty("name").GetString()!, true, ParentOf(body.RootElement), [], []);
+            var folder = Add(owner, body.RootElement.GetProperty("name").GetString()!, true, ParentOf(body.RootElement), [], []);
             return Reply(HttpStatusCode.OK, JsonSerializer.Serialize(Describe(folder)));
         }
         if (request.Method == HttpMethod.Post && path == "/upload/drive/v3/files")
         {
             SessionsStarted++;
             var id = "session-" + counter++;
-            sessions[id] = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellation)).RootElement.Clone();
+            using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellation));
+            var parent = ParentOf(body.RootElement);
+            if (parent is not null && (!Nodes.TryGetValue(parent, out var folder) || folder.Owner != owner))
+                return Error(HttpStatusCode.NotFound, "notFound");
+            sessions[id] = (owner, body.RootElement.Clone());
             var response = Reply(HttpStatusCode.OK, "{}");
             response.Headers.Location = new Uri($"https://drive.fake/upload/session/{id}");
             return response;
         }
         if (request.Method == HttpMethod.Put && path.StartsWith("/upload/session/", StringComparison.Ordinal))
         {
-            var meta = sessions[path["/upload/session/".Length..]];
+            if (!sessions.TryGetValue(path["/upload/session/".Length..], out var session) || session.Owner != owner)
+                return Error(HttpStatusCode.NotFound, "notFound");
+            var meta = session.Metadata;
             var content = await request.Content!.ReadAsByteArrayAsync(cancellation);
             if (UploadGate is not null) await UploadGate.Task.WaitAsync(cancellation);
             var props = meta.TryGetProperty("appProperties", out var p) ? p.EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetString()!) : [];
-            var file = Add(meta.GetProperty("name").GetString()!, false, ParentOf(meta), props, content);
+            var file = Add(owner, meta.GetProperty("name").GetString()!, false, ParentOf(meta), props, content);
             if (LoseNextUploadResponse)
             {
                 LoseNextUploadResponse = false;
@@ -104,7 +112,7 @@ sealed class FakeGoogle : HttpMessageHandler
         if (path.StartsWith("/drive/v3/files/", StringComparison.Ordinal))
         {
             var id = path["/drive/v3/files/".Length..];
-            if (!Nodes.TryGetValue(id, out var node)) return Error(HttpStatusCode.NotFound, "notFound");
+            if (!Nodes.TryGetValue(id, out var node) || node.Owner != owner) return Error(HttpStatusCode.NotFound, "notFound");
             if (request.Method == HttpMethod.Delete)
             {
                 Nodes.Remove(id);
@@ -131,23 +139,24 @@ sealed class FakeGoogle : HttpMessageHandler
             var verifier = form["code_verifier"] ?? "";
             var expected = Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))).TrimEnd('=').Replace('+', '-').Replace('/', '_');
             if (form["code"] != "good-code" || expected != challenge) return Reply(HttpStatusCode.BadRequest, """{"error":"invalid_grant"}""");
-            var access = NewAccess();
-            return Reply(HttpStatusCode.OK, JsonSerializer.Serialize(new { access_token = access, refresh_token = "rt-secret-" + counter++, expires_in = 3600, id_token = IdToken() }));
+            var refresh = "rt-secret-" + counter++;
+            refreshAccounts[refresh] = Email;
+            return Reply(HttpStatusCode.OK, JsonSerializer.Serialize(new { access_token = NewAccess(Email), refresh_token = refresh, expires_in = 3600, id_token = IdToken() }));
         }
         if (form["grant_type"] == "refresh_token")
         {
-            if (RevokeRefreshToken || !(form["refresh_token"] ?? "").StartsWith("rt-secret-", StringComparison.Ordinal))
+            if (RevokeRefreshToken || !refreshAccounts.TryGetValue(form["refresh_token"] ?? "", out var owner))
                 return Reply(HttpStatusCode.BadRequest, """{"error":"invalid_grant"}""");
             TokenRefreshes++;
-            return Reply(HttpStatusCode.OK, JsonSerializer.Serialize(new { access_token = NewAccess(), expires_in = 3600 }));
+            return Reply(HttpStatusCode.OK, JsonSerializer.Serialize(new { access_token = NewAccess(owner), expires_in = 3600 }));
         }
         return Reply(HttpStatusCode.BadRequest, "{}");
     }
 
-    private string NewAccess()
+    private string NewAccess(string owner)
     {
         var token = "at-" + counter++;
-        validAccess.Add(token);
+        validAccess.Add(token, owner);
         return token;
     }
 
@@ -160,17 +169,17 @@ sealed class FakeGoogle : HttpMessageHandler
     private static string? ParentOf(JsonElement element) =>
         element.TryGetProperty("parents", out var parents) && parents.GetArrayLength() > 0 ? parents[0].GetString() : null;
 
-    private Node Add(string name, bool folder, string? parent, Dictionary<string, string> props, byte[] content)
+    private Node Add(string owner, string name, bool folder, string? parent, Dictionary<string, string> props, byte[] content)
     {
-        var node = new Node { Id = "id-" + counter++, Name = name, IsFolder = folder, Parent = parent, Props = props, Content = content,
+        var node = new Node { Id = "id-" + counter++, Owner = owner, Name = name, IsFolder = folder, Parent = parent, Props = props, Content = content,
             Created = DateTimeOffset.UtcNow.AddMilliseconds(counter) };
         Nodes[node.Id] = node;
         return node;
     }
 
-    private IEnumerable<Node> Match(string q)
+    private IEnumerable<Node> Match(string q, string owner)
     {
-        IEnumerable<Node> items = Nodes.Values;
+        IEnumerable<Node> items = Nodes.Values.Where(node => node.Owner == owner);
         if (q.Contains("mimeType!='application/vnd.google-apps.folder'", StringComparison.Ordinal)) items = items.Where(n => !n.IsFolder);
         else if (q.Contains("mimeType='application/vnd.google-apps.folder'", StringComparison.Ordinal)) items = items.Where(n => n.IsFolder);
         var name = Regex.Match(q, @"(?<![A-Za-z])name='((?:[^'\\]|\\.)*)'");

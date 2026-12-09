@@ -309,6 +309,19 @@ void ScheduleChanges(string path)
         Assert(store.Schedule(1).Sum(row => (long)row[1]!) == 120_000 && store.Read("SELECT count(*) FROM payments").Single()[0] is 1L,
             "Changing EMI altered the scheduled principal or created a payment.");
         Assert(store.Values("Payment history", payment)[5].Text == "payment note", "The payment field was not saved with its payment.");
+        var monthly = DataStore.Preview(250_000, 100_000, new DateOnly(2027, 1, 31), DataStore.Monthly);
+        Assert(monthly.Select(line => DataStore.Iso(line.Due)).SequenceEqual(["2027-01-31", "2027-02-28", "2027-03-31"])
+            && monthly.Select(line => line.Amount).SequenceEqual([100_000L, 100_000L, 50_000L]),
+            "Monthly instalments did not fall on the same day of each month (month-end clamped).");
+        store.OpenFinance(1, "MONTHLY-1", 250_000, 100_000, first, first.AddDays(1), null, DataStore.Monthly);
+        Assert(store.Read("SELECT count(*) FROM installments i JOIN accounts a ON a.id=i.account_id WHERE a.reference='MONTHLY-1'").Single()[0] is 3L
+            && store.Read("SELECT frequency FROM accounts WHERE reference='MONTHLY-1'").Single()[0] is "Monthly"
+            && store.Read("SELECT frequency FROM accounts WHERE reference='EMI-CHANGE'").Single()[0] is "Daily",
+            "The installment type was not stored per account.");
+        long monthlyId = (long)store.Read("SELECT id FROM accounts WHERE reference='MONTHLY-1'").Single()[0]!;
+        var monthlyPlan = store.PreviewEmiChange(monthlyId, 125_000, first.AddDays(1), first.AddDays(1));
+        Assert(monthlyPlan.Schedule.Count == 2 && monthlyPlan.Schedule[0].Due.AddMonths(1) == monthlyPlan.Schedule[1].Due,
+            "Changing a monthly EMI did not keep monthly spacing.");
         var key = $"1:{DataStore.Iso(first)}";
         store.UpdateFields("Daily Collection", key, new Dictionary<long, FieldValue> { [3] = new("collection note") });
         Assert(store.Values("Daily Collection", $"1:{DataStore.Iso(second)}").Count == 0,
@@ -324,7 +337,7 @@ void ScheduleChanges(string path)
     }
     using var reopened = new DataStore(path);
     Assert(reopened.Open() && reopened.Login(original) is not null, "The revised data did not reopen.");
-    var today = reopened.CollectionAccounts(second.AddDays(2)).Single();
+    var today = reopened.CollectionAccounts(second.AddDays(2)).Single(account => account.Reference == "EMI-CHANGE");
     Assert(today.Today == 12_500 && today.Overdue == 27_500, "Missed days after rescheduling did not accrue correctly.");
     Assert(reopened.Values("Administration", "business")[7].Text == "business note"
         && reopened.Values("All Customer Report", "test-report")[6].Text == "report note"

@@ -211,7 +211,7 @@ public partial class MainWindow
     private DatePicker BusinessDatePicker(DateOnly date, bool allowFuture = false) => new()
     {
         SelectedDate = date.ToDateTime(TimeOnly.MinValue),
-        DisplayDateEnd = allowFuture ? null : Today.ToDateTime(TimeOnly.MinValue), MinWidth = 125,
+        DisplayDateEnd = allowFuture ? null : Today.ToDateTime(TimeOnly.MinValue), MinWidth = 150, IsTodayHighlighted = true,
         Language = DatePickerLanguage, SelectedDateFormat = DatePickerFormat.Short
     };
     private static DateOnly PickerDate(DatePicker picker) => picker.SelectedDate is DateTime value

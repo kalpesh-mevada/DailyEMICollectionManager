@@ -19,10 +19,12 @@ public partial class MainWindow
     private ViewPreferences viewPreferences = ViewPreferences.Default;
     private static readonly string[] DateFormats = ["dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd"];
 
-    private XmlLanguage DatePickerLanguage => XmlLanguage.GetLanguage(viewPreferences.DateFormat switch
+    // The calendar's month and weekday names follow the app language; the chosen date format only changes how the date is written.
+    // (Swedish used to be borrowed for year-first dates, which showed "januari"; en-CA gives the same layout in English.)
+    private XmlLanguage DatePickerLanguage => XmlLanguage.GetLanguage(language == "gu" ? "gu-IN" : viewPreferences.DateFormat switch
     {
         "MM/dd/yyyy" => "en-US",
-        "yyyy-MM-dd" => "sv-SE",
+        "yyyy-MM-dd" => "en-CA",
         _ => "en-GB"
     });
 

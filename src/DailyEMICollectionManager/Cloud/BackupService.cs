@@ -36,7 +36,9 @@ internal sealed class BackupService : IDisposable
     private readonly CloudStore store;
     private readonly CloudSecrets secrets;
     private readonly Action<string> snapshot;
-    private readonly GoogleAuth? auth;
+    private GoogleAuth? auth;
+    private readonly HttpClient http;
+    private readonly GoogleEndpoints endpoints;
     private readonly Func<GoogleToken, IBackupCloud> cloudFactory;
     private readonly Func<DateTimeOffset> clock;
     private readonly Func<bool> online;
@@ -64,6 +66,8 @@ internal sealed class BackupService : IDisposable
         this.clock = clock ?? (() => DateTimeOffset.UtcNow);
         this.online = online ?? (() => System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable());
         this.revision = revision;
+        this.http = http;
+        this.endpoints = endpoints;
         if (client is not null) auth = new GoogleAuth(http, endpoints, client, this.clock);
         cloudFactory = token => new DriveClient(http, endpoints, (force, cancellation) => auth!.AccessTokenAsync(token, force, cancellation));
         store.ResetInterrupted();
@@ -73,6 +77,9 @@ internal sealed class BackupService : IDisposable
 
     internal CloudStore Store => store;
     public bool Configured => auth is not null;
+
+    /// <summary>Starts using a Google sign-in client supplied while the app is running, so direct sync works without a restart.</summary>
+    public void UseClient(GoogleClientConfig client) => auth = new GoogleAuth(http, endpoints, client, clock);
     public bool Connected => secrets.LoadToken() is not null;
     public string LocalBackupFolder => outbox;
 
