@@ -81,7 +81,7 @@
 <div class="page">
   <header>
     <h1>Daily EMI Collection Manager</h1>
-    <p>User guide · Version <span id="application-version">1.6.0</span></p>
+    <p>User guide · Version <span id="application-version">1.8.0</span></p>
     <p>A simple, picture-by-picture guide. It shows how to give a loan, collect the daily EMI, print a receipt, see who has not paid, and keep your records safe.</p>
     <p lang="gu">ગુજરાતીમાં વાંચો: <a href="User-Guide.gu.html">ગુજરાતી માર્ગદર્શિકા</a></p>
   </header>
@@ -386,21 +386,20 @@
         </tbody>
       </table>
 
-      <h3>Look back at a past day</h3>
+      <h3>Choose a collection period</h3>
       <ol class="steps">
-        <li>Pick a date in <span class="num">1</span> <strong>Collection date</strong>. The screen shows how things were at the end of that day. The first box changes to <strong>Selected Day Pending</strong>.</li>
+        <li><strong>Collected date</strong> starts at <strong>Today</strong>. Choose <strong>Tomorrow</strong> to see scheduled dues, or choose a past period. For your own dates, choose <strong>Custom range</strong>, set <strong>From</strong> and <strong>To</strong>, and select <strong>Apply Filters</strong>.</li>
+        <li>The range includes both dates. <strong>Selected Period Pending</strong> shows unpaid instalments due in the range. <strong>Previous Overdue</strong> covers dates before it. Balances reflect the end of the last selected day.</li>
         <li>The <strong>Later payment</strong> column shows when a missed amount was paid afterwards.</li>
         <li>Click <span class="num">2</span> <strong>Back to today</strong> to return.</li>
       </ol>
-      <figure>
-        <img src="images/07b-past-day.png" alt="Daily Collection showing a past date with Later payment column and Back to today button" width="1224" height="681" />
-      </figure>
     </section>
 
     <section id="history">
       <h2>9. See payments by date</h2>
       <p class="where"><b>Where:</b> Menu → Payment history</p>
       <p>This screen lists the payments you received. When you open it, it shows <strong>today’s payments</strong>. The two boxes at the top show <strong>how many payments</strong> and the <strong>total amount collected</strong> for the dates you choose. Reversed (cancelled) payments are not counted.</p>
+      <p><strong>Search, sort and show:</strong> type in the <strong>Search</strong> box to find a payment by customer, account, amount, method, collector or reference. Use <strong>Show</strong> to see all, only posted, or only reversed payments. Click a column heading to sort by it. Every list and report tab in the app has the same sort-by-heading, and a search box above it.</p>
       <figure>
         <img src="images/16-payment-history.png" alt="Payment history with Collected date set to Today, totals and buttons" width="1224" height="681" />
         <figcaption><span class="num">1</span> Collected date, <span class="num">2</span> View receipt, <span class="num">3</span> Reverse payment (Administrator only).</figcaption>
@@ -411,6 +410,7 @@
       <table>
         <tbody>
           <tr><th scope="row">Today</th><td>Payments received today. <em>This is selected when you open the screen.</em></td></tr>
+          <tr><th scope="row">Tomorrow</th><td>Payments dated tomorrow. This list is empty until payments for that date exist.</td></tr>
           <tr><th scope="row">Yesterday</th><td>Payments received yesterday.</td></tr>
           <tr><th scope="row">Last 7 days</th><td>Today and the 6 days before.</td></tr>
           <tr><th scope="row">This month</th><td>From the 1st of this month to today.</td></tr>
@@ -488,6 +488,7 @@
     <section id="preferences">
       <h2>11. Language, dark mode, and password</h2>
       <p class="where"><b>Where:</b> Menu → Profile Settings</p>
+      <p>Choose a <strong>Date format</strong> and a <strong>Time format</strong> for your account, then select <strong>Save preferences</strong>. Administrators can open <strong>Custom field settings</strong> here and choose the module to configure, including <strong>Backup &amp; Restore</strong>.</p>
       <ol class="steps">
         <li><span class="num">1</span> <strong>Language</strong>: choose English or <span lang="gu">ગુજરાતી</span>.</li>
         <li><span class="num">2</span> <strong>Appearance</strong>: choose Light mode or Dark mode.</li>
@@ -636,7 +637,10 @@
 
       <h3 id="google-drive">Automatic online backup to Google Drive</h3>
       <p>The app can also back up your records to <strong>your own Google Drive</strong> every day, in an encrypted file only you can open. The app keeps working with no internet; a waiting backup uploads by itself when the internet returns. This is for backup and restore, not for using the same records on two PCs at once.</p>
-      <div class="warn"><p><strong>One-time set-up by your IT person:</strong> Google needs a free “Desktop app” sign-in ID. Create it in Google Cloud Console, save it as <code>google-client.json</code>, and put it in the program folder (or in <code>%ProgramData%&#92;DailyEMICollectionManager&#92;Data</code>). Reopen the app. Without this file the Backup &amp; Restore screen says “Google Drive is not set up on this PC”.</p></div>
+      <h4>Use Google Drive in your browser</h4>
+      <p>When you see <strong>Open Google Drive</strong>, use your Google account in the browser. <strong>Sync Now in browser</strong> saves an encrypted backup and opens Drive. Choose <strong>New → File upload</strong> in Drive and select the encrypted file. Keep the recovery key separately.</p>
+      <p>To restore, select <strong>Restore from Google Drive</strong>, sign in in the browser, and download your backup. Return to the app, select <strong>Choose downloaded backup</strong>, and enter your recovery key. On a new PC, also enter the administrator credentials from that backup.</p>
+      <p>If your installer includes the publisher’s Google sign-in configuration, <strong>Connect Google Drive</strong> provides an in-app backup list and automatic uploads after browser consent. Otherwise, upload and download through the browser.</p>
 
       <h4>Connect Google Drive</h4>
       <p class="where"><b>Where:</b> Menu → Backup &amp; Restore → Connect Google Drive</p>
@@ -652,7 +656,8 @@
       <ul>
         <li>The boxes at the top show Google Drive status, the Google account, the <strong>last successful online backup</strong>, the <strong>next scheduled backup</strong>, and the last result.</li>
         <li>A banner on every screen warns you if the last successful online backup is <strong>more than 24 hours old</strong>, if a backup is waiting for the internet, or if you must reconnect.</li>
-        <li><strong>Sync Now</strong> makes and uploads a backup immediately.</li>
+        <li>With Drive connected and the network available, choose <strong>Sync Now</strong> to create and upload an encrypted backup immediately.</li>
+        <li>In <strong>Backup settings</strong>, turn on <strong>Automatically sync changes when online</strong> and save. With the app open, it groups recent business changes into an encrypted backup. If the connection drops, pending uploads resume when the network returns. The daily scheduled backup has its own switch.</li>
         <li><strong>Backup History</strong> lists each backup with its date and time, whether it was saved on this PC, whether it uploaded, its size, and any problem. <strong>Activity log</strong> records connecting, backups, restores and when the key was shown.</li>
         <li><strong>Backup settings</strong> lets you switch daily backup on or off, change the time, and choose how many daily backups to keep (30 to start with). Older ones are removed only after a new backup has uploaded, and the newest is never removed.</li>
         <li>The program must be open at the backup time. If the PC was off, the backup runs when you next open the program.</li>
